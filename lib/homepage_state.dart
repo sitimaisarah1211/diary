@@ -8,23 +8,18 @@ class HomePageState extends State<HomePage> {
   String _selectedFeeling = "Happy";
   final List<String> _feelings = ["Happy", "Sad", "Angry", "Excited", "Amazed"];
 
-  // ✅ Clear, distinct emojis for each feeling
+  // ✅ Distinct emojis – Sad & Angry jelas berbeza
   final Map<String, String> _feelingEmojis = {
     "Happy": "😊",
-    "Sad": "😭",       // very sad, clearly different
-    "Angry": "🤬",     // angry with symbols
+    "Sad": "😭",
+    "Angry": "🤬",
     "Excited": "🤩",
     "Amazed": "😲",
   };
 
-  // ✅ Only Happy uses a GIF – others fall back to emojis
+  // ✅ Hanya Happy guna GIF – yang lain guna emoji
   final Map<String, String> _feelingGifs = {
     "Happy": "assets/images/happy.gif",
-    // Remove or comment out other GIFs
-    // "Sad": "assets/images/sad.gif",
-    // "Angry": "assets/images/angry.gif",
-    // "Excited": "assets/images/excited.gif",
-    // "Amazed": "assets/images/amazed.gif",
   };
 
   String _temperature = "--°C";
@@ -42,6 +37,14 @@ class HomePageState extends State<HomePage> {
     _fetchWeather();
     _getLocation();
     _setupFCM();
+    // Reload user data for fresh display name
+    _reloadUser();
+  }
+
+  // 🔄 Muat semula data pengguna untuk dapatkan displayName terkini
+  Future<void> _reloadUser() async {
+    await FirebaseAuth.instance.currentUser?.reload();
+    setState(() {});
   }
 
   // -------------------- FCM Setup --------------------
@@ -169,7 +172,6 @@ class HomePageState extends State<HomePage> {
 
   // -------------------- Helper: GIF/Emoji --------------------
   Widget _getFeelingWidget(String feeling, {double size = 60}) {
-    // Only use GIF if it's Happy and the file exists
     if (feeling == "Happy" && _feelingGifs.containsKey(feeling)) {
       return Image.asset(
         _feelingGifs[feeling]!,
@@ -184,7 +186,6 @@ class HomePageState extends State<HomePage> {
         },
       );
     } else {
-      // All other feelings use emojis
       return Text(
         _feelingEmojis[feeling] ?? '😊',
         style: TextStyle(fontSize: size),
@@ -192,7 +193,7 @@ class HomePageState extends State<HomePage> {
     }
   }
 
-  // -------------------- CRUD Operations (no undo) --------------------
+  // -------------------- CRUD Operations (tiada Undo) --------------------
   Future<void> _saveDiary() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -236,6 +237,7 @@ class HomePageState extends State<HomePage> {
     }
   }
 
+  // ✅ Tiada Undo – hanya mesej ringkas selama 3 saat
   void _deleteDiary(String id, Map<String, dynamic> data) async {
     data['deletedAt'] = FieldValue.serverTimestamp();
     await FirebaseFirestore.instance.collection('deleted_diaries').doc(id).set(data);
@@ -491,7 +493,9 @@ class HomePageState extends State<HomePage> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Text(
-                  FirebaseAuth.instance.currentUser?.email ?? 'User',
+                  FirebaseAuth.instance.currentUser?.displayName ??
+                      FirebaseAuth.instance.currentUser?.email?.split('@')[0] ??
+                      'User',
                   style: const TextStyle(color: Colors.white, fontSize: 20),
                 ),
                 Text(
@@ -515,7 +519,7 @@ class HomePageState extends State<HomePage> {
                     onLanguageChange: widget.onLanguageChange,
                   ),
                 ),
-              );
+              ).then((_) => _reloadUser()); // Refresh bila balik dari Profile
             },
           ),
           ListTile(
@@ -604,6 +608,11 @@ class HomePageState extends State<HomePage> {
     final isDark = widget.isDarkMode;
     final user = FirebaseAuth.instance.currentUser;
 
+    // 🆕 Nama paparan: gunakan displayName jika ada, jika tidak guna email prefix
+    final displayName = user?.displayName?.isNotEmpty == true
+        ? user!.displayName!
+        : user?.email?.split('@')[0] ?? 'My';
+
     return Scaffold(
       drawer: _buildDrawer(),
       backgroundColor: isDark ? Colors.black : const Color(0xFFE8F5E9),
@@ -632,7 +641,7 @@ class HomePageState extends State<HomePage> {
                 onChanged: (value) => setState(() => _searchQuery = value),
               )
             : Text(
-                "${user?.email?.split('@')[0] ?? 'My'} Diary",
+                '$displayName\'s Diary', // ✅ Paparan nama yang diedit
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
         backgroundColor: const Color(0xFF009688),
@@ -678,7 +687,7 @@ class HomePageState extends State<HomePage> {
       ),
       body: Column(
         children: [
-          // Create New Diary Section (compact to avoid overflow)
+          // Create New Diary Section (compact)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
