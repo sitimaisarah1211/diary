@@ -76,7 +76,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '✨ Your Personal Journal ✨',
+                  AppLocalizations.translate('tagline'),
                   style: TextStyle(
                     fontSize: 16,
                     color: isDark ? Colors.grey[400] : Colors.grey[700],

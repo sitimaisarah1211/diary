@@ -115,17 +115,17 @@ class _LoginPageState extends State<LoginPage> {
               builder: (context) => HomePage(
                 onToggleTheme: widget.onToggleTheme,
                 onLanguageChange: widget.onLanguageChange,
-                customTitle: "${biometricEmail.split('@')[0]} Diary",
+                customTitle: "${biometricEmail.split('@')[0]} ${AppLocalizations.translate('diary')}",
               ),
             ),
           );
         } catch (e) {
           await _savePassword('');
-          setState(() => _errorMessage = "Saved password is incorrect. Please login with email to update.");
+          setState(() => _errorMessage = AppLocalizations.translate('saved_password_incorrect'));
         }
       }
     } catch (e) {
-      setState(() => _errorMessage = "Fingerprint login failed: $e");
+      setState(() => _errorMessage = "${AppLocalizations.translate('fingerprint_login_failed')}: $e");
     }
   }
 
@@ -139,7 +139,7 @@ class _LoginPageState extends State<LoginPage> {
           return AlertDialog(
             backgroundColor: isDark ? Colors.grey[850] : Colors.white,
             title: Text(
-              'Enter Password',
+              AppLocalizations.translate('enter_password'),
               style: TextStyle(color: isDark ? Colors.white : Colors.black),
             ),
             content: TextField(
@@ -147,7 +147,7 @@ class _LoginPageState extends State<LoginPage> {
               obscureText: true,
               style: TextStyle(color: isDark ? Colors.white : Colors.black),
               decoration: InputDecoration(
-                labelText: 'Password for biometric login',
+                labelText: AppLocalizations.translate('password_biometric_login'),
                 labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
                 border: const OutlineInputBorder(),
               ),
@@ -156,13 +156,13 @@ class _LoginPageState extends State<LoginPage> {
               TextButton(
                 onPressed: () => Navigator.pop(ctx, null),
                 child: Text(
-                  'Cancel',
+                  AppLocalizations.translate('cancel'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                 ),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, passCtrl.text.trim()),
-                child: const Text('Save'),
+                child: Text(AppLocalizations.translate('save')),
               ),
             ],
           );
@@ -184,6 +184,14 @@ class _LoginPageState extends State<LoginPage> {
             foregroundColor: Colors.white,
             actions: [
               IconButton(
+                icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+                onPressed: () {
+                  widget.onToggleTheme();
+                },
+                color: Colors.white,
+                tooltip: isDark ? AppLocalizations.translate('light_mode') : AppLocalizations.translate('dark_mode'),
+              ),
+              IconButton(
                 icon: const Icon(Icons.translate),
                 onPressed: () {
                   Navigator.push(
@@ -197,6 +205,7 @@ class _LoginPageState extends State<LoginPage> {
                   );
                 },
                 color: Colors.white,
+                tooltip: AppLocalizations.translate('language'),
               ),
             ],
           ),

@@ -35,19 +35,6 @@ class _SettingsPageState extends State<SettingsPage> {
             padding: const EdgeInsets.all(16),
             children: [
               ListTile(
-                leading: Icon(Icons.dark_mode, color: isDark ? Colors.white : Colors.black),
-                title: Text(
-                  isDark ? AppLocalizations.translate('dark_mode') : AppLocalizations.translate('light_mode'),
-                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
-                ),
-                trailing: Switch(
-                  value: isDark,
-                  onChanged: (_) => widget.onToggleTheme(),
-                  activeThumbColor: const Color(0xFF009688),
-                ),
-              ),
-              const Divider(),
-              ListTile(
                 leading: Icon(Icons.language, color: isDark ? Colors.white : Colors.black),
                 title: Text(
                   AppLocalizations.translate('language'),

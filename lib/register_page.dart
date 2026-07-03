@@ -29,11 +29,11 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _register() async {
     if (_passCtrl.text.trim() != _confirmCtrl.text.trim()) {
-      setState(() => _errorMessage = "Passwords do not match");
+      setState(() => _errorMessage = AppLocalizations.translate('passwords_do_not_match'));
       return;
     }
     if (_passCtrl.text.trim().length < 6) {
-      setState(() => _errorMessage = "Password must be at least 6 characters");
+      setState(() => _errorMessage = AppLocalizations.translate('password_min_length'));
       return;
     }
     try {
@@ -48,12 +48,12 @@ class _RegisterPageState extends State<RegisterPage> {
           builder: (context) => HomePage(
             onToggleTheme: widget.onToggleTheme,
             onLanguageChange: widget.onLanguageChange,
-            customTitle: "Diary",
+            customTitle: AppLocalizations.translate('diary'),
           ),
         ),
       );
     } catch (e) {
-      setState(() => _errorMessage = "Registration failed: $e");
+      setState(() => _errorMessage = "${AppLocalizations.translate('registration_failed')}: $e");
     }
   }
 

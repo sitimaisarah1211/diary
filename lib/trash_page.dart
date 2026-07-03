@@ -148,14 +148,14 @@ class _TrashPageState extends State<TrashPage> {
                       Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
                       const SizedBox(height: 16),
                       Text(
-                        'Error: ${snapshot.error}',
+                        '${AppLocalizations.translate('error')}: ${snapshot.error}',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: isDark ? Colors.white70 : Colors.red),
                       ),
                       const SizedBox(height: 16),
                       ElevatedButton(
                         onPressed: () => setState(() {}),
-                        child: Text(AppLocalizations.currentLanguage == 'ms' ? 'Cuba Semula' : 'Retry'),
+                        child: Text(AppLocalizations.translate('retry')),
                       ),
                     ],
                   ),

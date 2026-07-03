@@ -38,89 +38,99 @@ void main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  void _refreshApp() {
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: darkModeNotifier,
       builder: (context, isDark, _) {
-        return MaterialApp(
-          title: AppLocalizations.translate('app_title'),
-          debugShowCheckedModeBanner: false,
-          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-          theme: ThemeData(
-            useMaterial3: true,
-            primarySwatch: Colors.teal,
-            brightness: Brightness.light,
-            scaffoldBackgroundColor: Colors.white,
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFF009688),
-              foregroundColor: Colors.white,
-            ),
-            textTheme: const TextTheme(
-              bodyLarge: TextStyle(color: Colors.black),
-              bodyMedium: TextStyle(color: Colors.black),
-              bodySmall: TextStyle(color: Colors.black87),
-              titleLarge: TextStyle(color: Colors.black),
-            ),
-            inputDecorationTheme: InputDecorationTheme(
-              labelStyle: const TextStyle(color: Colors.black87),
-              hintStyle: TextStyle(color: Colors.grey.shade600),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF009688),
-                foregroundColor: Colors.white,
+        return ValueListenableBuilder<String>(
+          valueListenable: AppLocalizations.languageNotifier,
+          builder: (context, _, __) {
+            return MaterialApp(
+              title: AppLocalizations.translate('app_title'),
+              debugShowCheckedModeBanner: false,
+              themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+              theme: ThemeData(
+                useMaterial3: true,
+                primarySwatch: Colors.teal,
+                brightness: Brightness.light,
+                scaffoldBackgroundColor: Colors.white,
+                appBarTheme: const AppBarTheme(
+                  backgroundColor: Color(0xFF009688),
+                  foregroundColor: Colors.white,
+                ),
+                textTheme: const TextTheme(
+                  bodyLarge: TextStyle(color: Colors.black),
+                  bodyMedium: TextStyle(color: Colors.black),
+                  bodySmall: TextStyle(color: Colors.black87),
+                  titleLarge: TextStyle(color: Colors.black),
+                ),
+                inputDecorationTheme: InputDecorationTheme(
+                  labelStyle: const TextStyle(color: Colors.black87),
+                  hintStyle: TextStyle(color: Colors.grey.shade600),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                elevatedButtonTheme: ElevatedButtonThemeData(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF009688),
+                    foregroundColor: Colors.white,
+                  ),
+                ),
               ),
-            ),
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            primarySwatch: Colors.teal,
-            brightness: Brightness.dark,
-            scaffoldBackgroundColor: Colors.black,
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFF009688),
-              foregroundColor: Colors.white,
-            ),
-            textTheme: const TextTheme(
-              bodyLarge: TextStyle(color: Colors.white),
-              bodyMedium: TextStyle(color: Colors.white),
-              bodySmall: TextStyle(color: Colors.white70),
-              titleLarge: TextStyle(color: Colors.white),
-            ),
-            inputDecorationTheme: InputDecorationTheme(
-              labelStyle: const TextStyle(color: Colors.white70),
-              hintStyle: TextStyle(color: Colors.grey.shade400),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF009688),
-                foregroundColor: Colors.white,
+              darkTheme: ThemeData(
+                useMaterial3: true,
+                primarySwatch: Colors.teal,
+                brightness: Brightness.dark,
+                scaffoldBackgroundColor: Colors.black,
+                appBarTheme: const AppBarTheme(
+                  backgroundColor: Color(0xFF009688),
+                  foregroundColor: Colors.white,
+                ),
+                textTheme: const TextTheme(
+                  bodyLarge: TextStyle(color: Colors.white),
+                  bodyMedium: TextStyle(color: Colors.white),
+                  bodySmall: TextStyle(color: Colors.white70),
+                  titleLarge: TextStyle(color: Colors.white),
+                ),
+                inputDecorationTheme: InputDecorationTheme(
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  hintStyle: TextStyle(color: Colors.grey.shade400),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                elevatedButtonTheme: ElevatedButtonThemeData(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF009688),
+                    foregroundColor: Colors.white,
+                  ),
+                ),
               ),
-            ),
-          ),
-          home: SplashScreen(
-            onToggleTheme: _toggleTheme,
-            onLanguageChange: _refreshApp,
-          ),
+              home: SplashScreen(
+                onToggleTheme: _toggleTheme,
+                onLanguageChange: _refreshApp,
+              ),
+            );
+          },
         );
       },
     );
   }
 
-  static Future<void> _toggleTheme() async {
+  Future<void> _toggleTheme() async {
     final newValue = !darkModeNotifier.value;
     darkModeNotifier.value = newValue;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isDarkMode', newValue);
-  }
-
-  static void _refreshApp() {
-    // Tidak perlu setState kerana kita guna ValueListenableBuilder
   }
 }

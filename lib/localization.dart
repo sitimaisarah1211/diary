@@ -1,4 +1,5 @@
 // localization.dart
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppLocalizations {
@@ -7,13 +8,17 @@ class AppLocalizations {
 
   static String currentLanguage = defaultLanguage;
 
+  static final ValueNotifier<String> languageNotifier = ValueNotifier(defaultLanguage);
+
   static Future<void> loadLanguage() async {
     final prefs = await SharedPreferences.getInstance();
     currentLanguage = prefs.getString(_langKey) ?? defaultLanguage;
+    languageNotifier.value = currentLanguage;
   }
 
   static Future<void> setLanguage(String lang) async {
     currentLanguage = lang;
+    languageNotifier.value = lang;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_langKey, lang);
   }
@@ -52,7 +57,22 @@ class AppLocalizations {
         'about': 'About',
         'version': 'Diary App v1.0.0',
         'ok': 'OK',
-        'delete_title': 'Delete Entry',
+        'enter_password': 'Enter Password',
+        'password_biometric_login': 'Password for biometric login',
+        'profile_updated_successfully': 'Profile updated successfully!',
+        'no_email': 'No email',
+        'error': 'Error',
+        'no_stats_data': 'No statistics data',
+        'login_failed': 'Login failed',
+        'password_required_biometric': 'Password required for biometric login',
+        'saved_password_incorrect': 'Saved password is incorrect. Please login with email to update.',
+        'fingerprint_login_failed': 'Fingerprint login failed',
+        'passwords_do_not_match': 'Passwords do not match',
+        'password_min_length': 'Password must be at least 6 characters',
+        'registration_failed': 'Registration failed',
+        'tagline': '✨ Your Personal Journal ✨',
+        'diary': 'Diary',
+        'retry': 'Retry',
         'delete_confirm': 'Are you sure you want to delete this diary entry?',
         'yes': 'Yes',
         'no': 'No',
@@ -115,7 +135,22 @@ class AppLocalizations {
         'about': 'Perihal',
         'version': 'Aplikasi Diari v1.0.0',
         'ok': 'OK',
-        'delete_title': 'Padam Entri',
+        'enter_password': 'Masukkan Kata Laluan',
+        'password_biometric_login': 'Kata Laluan untuk log masuk biometrik',
+        'profile_updated_successfully': 'Profil berjaya dikemas kini!',
+        'no_email': 'Tiada emel',
+        'error': 'Ralat',
+        'no_stats_data': 'Tiada data statistik',
+        'login_failed': 'Log masuk gagal',
+        'password_required_biometric': 'Kata laluan diperlukan untuk log masuk biometrik',
+        'saved_password_incorrect': 'Kata laluan tersimpan tidak betul. Sila log masuk dengan emel untuk mengemas kini.',
+        'fingerprint_login_failed': 'Log masuk cap jari gagal',
+        'passwords_do_not_match': 'Kata laluan tidak sepadan',
+        'password_min_length': 'Kata laluan mesti sekurang-kurangnya 6 aksara',
+        'registration_failed': 'Pendaftaran gagal',
+        'tagline': '✨ Jurnal Peribadi Anda ✨',
+        'diary': 'Diari',
+        'retry': 'Cuba Semula',
         'delete_confirm': 'Adakah anda pasti mahu memadam entri ini?',
         'yes': 'Ya',
         'no': 'Tidak',

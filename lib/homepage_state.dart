@@ -225,7 +225,7 @@ class HomePageState extends State<HomePage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text("Error: $e"),
+          content: Text('${AppLocalizations.translate('error')}: $e'),
           backgroundColor: Colors.red,
         ),
       );
@@ -459,7 +459,7 @@ class HomePageState extends State<HomePage> {
       if (feelings.isEmpty) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Tiada data statistik'), backgroundColor: Colors.grey),
+          SnackBar(content: Text(AppLocalizations.translate('no_stats_data')), backgroundColor: Colors.grey),
         );
         return;
       }
@@ -507,7 +507,7 @@ class HomePageState extends State<HomePage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ralat: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('${AppLocalizations.translate('error')}: $e'), backgroundColor: Colors.red),
         );
       }
     }

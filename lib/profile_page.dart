@@ -42,8 +42,8 @@ class _ProfilePageState extends State<ProfilePage> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully!'),
+        SnackBar(
+          content: Text(AppLocalizations.translate('profile_updated_successfully')),
           backgroundColor: Colors.green,
         ),
       );
@@ -85,7 +85,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    user?.email ?? 'No email',
+                    user?.email ?? AppLocalizations.translate('no_email'),
                     style: TextStyle(fontSize: 16, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
                   ),
                   const SizedBox(height: 20),
