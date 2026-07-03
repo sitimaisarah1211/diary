@@ -194,14 +194,14 @@ class HomePageState extends State<HomePage> {
     if (user == null) return;
     if (_descCtrl.text.trim().isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.translate('please_enter_description')),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      _showErrorDialog(AppLocalizations.translate('please_enter_description'));
       return;
     }
+    
+    // Show loading dialog
+    if (!mounted) return;
+    _showLoadingDialog();
+    
     try {
       await FirebaseFirestore.instance.collection("diaries").add({
         "userId": user.uid,
@@ -213,23 +213,110 @@ class HomePageState extends State<HomePage> {
       });
       _descCtrl.clear();
       setState(() => _selectedFeeling = "Happy");
+      
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.translate('diary_saved')),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 1),
-        ),
-      );
+      Navigator.pop(context); // Close loading dialog
+      
+      _showSuccessDialog(AppLocalizations.translate('diary_saved'));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${AppLocalizations.translate('error')}: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      Navigator.pop(context); // Close loading dialog
+      _showErrorDialog('${AppLocalizations.translate('error')}: $e');
     }
+  }
+  
+  void _showErrorDialog(String message) {
+    final isDark = darkModeNotifier.value;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+        title: Row(
+          children: [
+            Icon(Icons.error_outline, color: Colors.red.shade400),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                AppLocalizations.translate('error'),
+                style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          message,
+          style: TextStyle(color: isDark ? Colors.grey[300] : Colors.grey[700]),
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade400),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(AppLocalizations.defaultLanguage == 'en' ? 'OK' : 'OK'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  void _showSuccessDialog(String message) {
+    final isDark = darkModeNotifier.value;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+        title: Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green.shade400),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                AppLocalizations.translate('diary_saved'),
+                style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          message,
+          style: TextStyle(color: isDark ? Colors.grey[300] : Colors.grey[700]),
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade400),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  void _showLoadingDialog() {
+    final isDark = darkModeNotifier.value;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+        content: Row(
+          children: [
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF009688)),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Text(
+              AppLocalizations.translate('diary_saved'),
+              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _deleteDiary(String id, Map<String, dynamic> data) async {
@@ -256,13 +343,21 @@ class HomePageState extends State<HomePage> {
         builder: (ctx, isDark, _) {
           return AlertDialog(
             backgroundColor: isDark ? Colors.grey[850] : Colors.white,
-            title: Text(
-              AppLocalizations.translate('delete_title'),
-              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+            title: Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: Colors.orange.shade600),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    AppLocalizations.translate('delete_title'),
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
             ),
             content: Text(
               AppLocalizations.translate('delete_confirm'),
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87, height: 1.5),
             ),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             actions: [
@@ -270,19 +365,21 @@ class HomePageState extends State<HomePage> {
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
                   AppLocalizations.translate('cancel'),
-                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                  style: TextStyle(color: isDark ? Colors.white70 : Colors.black54, fontWeight: FontWeight.w600),
                 ),
               ),
-              ElevatedButton(
+              ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red.shade600,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
+                icon: const Icon(Icons.delete_forever, size: 18),
                 onPressed: () {
                   Navigator.pop(ctx);
                   _deleteDiary(id, data);
                 },
-                child: Text(
+                label: Text(
                   AppLocalizations.translate('yes'),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                 ),
@@ -858,11 +955,12 @@ class HomePageState extends State<HomePage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF009688),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(vertical: 16), // Increased for thumb zone
+                          elevation: 2,
                         ),
                         child: Text(
                           AppLocalizations.translate('save_diary'),
-                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -941,7 +1039,14 @@ class HomePageState extends State<HomePage> {
                     }
 
                     return RefreshIndicator(
-                      onRefresh: () async => setState(() {}),
+                      onRefresh: () async {
+                        // Add smooth refresh animation
+                        await Future.delayed(const Duration(milliseconds: 300));
+                        setState(() {});
+                      },
+                      color: const Color(0xFF009688),
+                      backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+                      strokeWidth: 2.5,
                       child: ListView.builder(
                         padding: const EdgeInsets.all(10),
                         itemCount: filteredDocs.length,
@@ -955,45 +1060,75 @@ class HomePageState extends State<HomePage> {
                           final location = data['location']?.toString() ?? "";
                           final weather = data['weather']?.toString() ?? "";
 
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: cardColor,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: isDark ? const Color.fromRGBO(0, 0, 0, 0.08) : const Color.fromRGBO(128, 128, 128, 0.08),
-                                  spreadRadius: 1,
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
+                          return GestureDetector(
+                            onTap: () {
+                              // Navigate to edit/view page with smooth transition
+                              Navigator.push(
+                                context,
+                                PageRouteBuilder(
+                                  pageBuilder: (context, animation, secondaryAnimation) {
+                                    // You can add edit page here if needed
+                                    return Scaffold(
+                                      appBar: AppBar(
+                                        title: Text(AppLocalizations.translate('view_entry')),
+                                        backgroundColor: const Color(0xFF009688),
+                                      ),
+                                      body: Center(
+                                        child: Text(AppLocalizations.translate('diary')),
+                                      ),
+                                    );
+                                  },
+                                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                    return SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(0, 1),
+                                        end: Offset.zero,
+                                      ).animate(animation),
+                                      child: child,
+                                    );
+                                  },
                                 ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    _getFeelingWidget(feeling, size: 28),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            feeling,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
-                                              color: textColor,
+                              );
+                            },
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isDark ? const Color.fromRGBO(0, 0, 0, 0.08) : const Color.fromRGBO(128, 128, 128, 0.08),
+                                    spreadRadius: 1,
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      _getFeelingWidget(feeling, size: 28),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              feeling,
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                                color: textColor,
+                                              ),
                                             ),
-                                          ),
-                                          Text(
-                                            _formatDate(date),
-                                            style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
-                                          ),
-                                        ],
+                                            Text(
+                                              _formatDate(date),
+                                              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                                            ),
+                                          ],
                                       ),
                                     ),
                                     IconButton(
@@ -1044,6 +1179,7 @@ class HomePageState extends State<HomePage> {
                                   ),
                               ],
                             ),
+                            ),
                           );
                         },
                       ),
@@ -1052,6 +1188,61 @@ class HomePageState extends State<HomePage> {
                 ),
               ),
             ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(AppLocalizations.translate('create_diary')),
+                  duration: const Duration(seconds: 1),
+                ),
+              );
+            },
+            backgroundColor: const Color(0xFF009688),
+            child: const Icon(Icons.add, color: Colors.white),
+            tooltip: AppLocalizations.translate('create_diary'),
+          ),
+          bottomNavigationBar: BottomNavigationBar(
+            backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+            selectedItemColor: const Color(0xFF009688),
+            unselectedItemColor: isDark ? Colors.grey[600] : Colors.grey.shade400,
+            items: [
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.home),
+                label: AppLocalizations.translate('diary'),
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.delete_outline),
+                label: AppLocalizations.translate('trash'),
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.person),
+                label: AppLocalizations.translate('profile'),
+              ),
+            ],
+            onTap: (index) {
+              if (index == 1) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => TrashPage(
+                      onToggleTheme: widget.onToggleTheme,
+                      onLanguageChange: widget.onLanguageChange,
+                    ),
+                  ),
+                );
+              } else if (index == 2) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ProfilePage(
+                      onToggleTheme: widget.onToggleTheme,
+                      onLanguageChange: widget.onLanguageChange,
+                    ),
+                  ),
+                ).then((_) => _reloadUser());
+              }
+            },
           ),
         );
       },

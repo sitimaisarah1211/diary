@@ -92,6 +92,14 @@ class _SplashScreenState extends State<SplashScreen> {
                     strokeWidth: 3,
                   ),
                 ),
+                const SizedBox(height: 20),
+                Text(
+                  AppLocalizations.translate('login'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.grey[500] : Colors.grey[600],
+                  ),
+                ),
               ],
             ),
           ),
