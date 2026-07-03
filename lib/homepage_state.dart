@@ -188,43 +188,44 @@ class HomePageState extends State<HomePage> {
     }
   }
 
-  // -------------------- CRUD Operations (tiada Undo) --------------------
-  Future<void> _saveDiary() async {
+  // -------------------- CRUD Operations (Reusable) --------------------
+  Future<void> _saveDiary(String feeling, String description) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
-    if (_descCtrl.text.trim().isEmpty) {
+    if (description.trim().isEmpty) {
       if (!mounted) return;
       _showErrorDialog(AppLocalizations.translate('please_enter_description'));
       return;
     }
-    
-    // Show loading dialog
-    if (!mounted) return;
+
     _showLoadingDialog();
-    
+
     try {
       await FirebaseFirestore.instance.collection("diaries").add({
         "userId": user.uid,
-        "feeling": _selectedFeeling,
-        "description": _descCtrl.text.trim(),
+        "feeling": feeling,
+        "description": description.trim(),
         "createdAt": FieldValue.serverTimestamp(),
         "location": _location,
         "weather": "$_weatherIcon $_temperature",
       });
-      _descCtrl.clear();
-      setState(() => _selectedFeeling = "Happy");
-      
+
+      // Clear main form only if it was used (i.e., if the controller has text)
+      if (_descCtrl.text.isNotEmpty) {
+        _descCtrl.clear();
+        setState(() => _selectedFeeling = "Happy");
+      }
+
       if (!mounted) return;
       Navigator.pop(context); // Close loading dialog
-      
       _showSuccessDialog(AppLocalizations.translate('diary_saved'));
     } catch (e) {
       if (!mounted) return;
-      Navigator.pop(context); // Close loading dialog
+      Navigator.pop(context);
       _showErrorDialog('${AppLocalizations.translate('error')}: $e');
     }
   }
-  
+
   void _showErrorDialog(String message) {
     final isDark = darkModeNotifier.value;
     showDialog(
@@ -257,7 +258,7 @@ class HomePageState extends State<HomePage> {
       ),
     );
   }
-  
+
   void _showSuccessDialog(String message) {
     final isDark = darkModeNotifier.value;
     showDialog(
@@ -290,7 +291,7 @@ class HomePageState extends State<HomePage> {
       ),
     );
   }
-  
+
   void _showLoadingDialog() {
     final isDark = darkModeNotifier.value;
     showDialog(
@@ -509,7 +510,7 @@ class HomePageState extends State<HomePage> {
     );
   }
 
-  // -------------------- Voice Input --------------------
+  // -------------------- Voice Input (Main Form) --------------------
   void _startVoiceSearch() async {
     bool available = await _speech.initialize(
       onStatus: (status) {
@@ -608,6 +609,185 @@ class HomePageState extends State<HomePage> {
         );
       }
     }
+  }
+
+  // -------------------- Dialog untuk menambah diari via FAB (dengan voice) --------------------
+  void _showAddDiaryDialog() {
+    String selectedFeeling = "Happy";
+    final TextEditingController descController = TextEditingController();
+    bool isListeningDialog = false;
+    final stt.SpeechToText speechDialog = stt.SpeechToText();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => ValueListenableBuilder<bool>(
+        valueListenable: darkModeNotifier,
+        builder: (ctx, isDark, _) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              // Fungsi mula mendengar
+              void startListening() async {
+                bool available = await speechDialog.initialize(
+                  onStatus: (status) {
+                    if (status == 'done' || status == 'notListening') {
+                      setDialogState(() => isListeningDialog = false);
+                    }
+                  },
+                );
+                if (available) {
+                  setDialogState(() => isListeningDialog = true);
+                  speechDialog.listen(
+                    onResult: (result) {
+                      setDialogState(() => descController.text = result.recognizedWords);
+                    },
+                    listenOptions: stt.SpeechListenOptions(
+                      listenMode: stt.ListenMode.dictation,
+                      cancelOnError: true,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(AppLocalizations.translate('speech_unavailable'))),
+                  );
+                }
+              }
+
+              void stopListening() {
+                speechDialog.stop();
+                setDialogState(() => isListeningDialog = false);
+              }
+
+              // Fungsi untuk tutup dialog dengan menghentikan suara jika masih aktif
+              void closeDialog() {
+                if (isListeningDialog) stopListening();
+                Navigator.pop(ctx);
+              }
+
+              return AlertDialog(
+                backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+                title: Text(
+                  AppLocalizations.translate('create_diary'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Dropdown perasaan
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButtonFormField<String>(
+                          value: selectedFeeling,
+                          items: _feelings.map((f) {
+                            return DropdownMenuItem(
+                              value: f,
+                              child: Row(
+                                children: [
+                                  _getFeelingWidget(f, size: 32),
+                                  const SizedBox(width: 8),
+                                  Text(f, style: TextStyle(color: isDark ? Colors.white : Colors.black)),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) => setDialogState(() => selectedFeeling = val!),
+                          dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+                          decoration: InputDecoration(
+                            border: InputBorder.none,
+                            hintText: AppLocalizations.translate('how_feeling'),
+                            hintStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Paparan GIF / emoji perasaan terpilih
+                    Center(
+                      child: _getFeelingWidget(selectedFeeling, size: 60),
+                    ),
+                    const SizedBox(height: 12),
+                    // Medan teks dengan butang mikrofon
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: descController,
+                              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                hintText: AppLocalizations.translate('whats_mind'),
+                                hintStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              ),
+                              maxLines: null,
+                              minLines: 3,
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              isListeningDialog ? Icons.stop : Icons.mic,
+                              color: isListeningDialog ? Colors.red : const Color(0xFF009688),
+                            ),
+                            onPressed: isListeningDialog ? stopListening : startListening,
+                            tooltip: isListeningDialog ? "Stop" : "Voice input",
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: closeDialog,
+                    child: Text(
+                      AppLocalizations.translate('cancel'),
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      final desc = descController.text.trim();
+                      if (desc.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(AppLocalizations.translate('please_enter_description')),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                        return;
+                      }
+                      if (isListeningDialog) stopListening();
+                      Navigator.pop(ctx);
+                      _saveDiary(selectedFeeling, desc);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF009688),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: Text(
+                      AppLocalizations.translate('save_diary'),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
   }
 
   // -------------------- Build Drawer --------------------
@@ -834,7 +1014,6 @@ class HomePageState extends State<HomePage> {
                   onPressed: () => setState(() => _isSearching = true),
                   color: Colors.white,
                 ),
-                // ❌ Tiada IconButton tema di sini
                 IconButton(
                   icon: const Icon(Icons.logout_rounded),
                   tooltip: AppLocalizations.translate('logout'),
@@ -846,7 +1025,7 @@ class HomePageState extends State<HomePage> {
           ),
           body: Column(
             children: [
-              // --- Create New Diary Section ---
+              // --- Create New Diary Section (borang utama) ---
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
@@ -951,11 +1130,11 @@ class HomePageState extends State<HomePage> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: _saveDiary,
+                        onPressed: () => _saveDiary(_selectedFeeling, _descCtrl.text),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF009688),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          padding: const EdgeInsets.symmetric(vertical: 16), // Increased for thumb zone
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                           elevation: 2,
                         ),
                         child: Text(
@@ -1040,7 +1219,6 @@ class HomePageState extends State<HomePage> {
 
                     return RefreshIndicator(
                       onRefresh: () async {
-                        // Add smooth refresh animation
                         await Future.delayed(const Duration(milliseconds: 300));
                         setState(() {});
                       },
@@ -1062,12 +1240,10 @@ class HomePageState extends State<HomePage> {
 
                           return GestureDetector(
                             onTap: () {
-                              // Navigate to edit/view page with smooth transition
                               Navigator.push(
                                 context,
                                 PageRouteBuilder(
                                   pageBuilder: (context, animation, secondaryAnimation) {
-                                    // You can add edit page here if needed
                                     return Scaffold(
                                       appBar: AppBar(
                                         title: Text(AppLocalizations.translate('view_entry')),
@@ -1190,14 +1366,7 @@ class HomePageState extends State<HomePage> {
             ],
           ),
           floatingActionButton: FloatingActionButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(AppLocalizations.translate('create_diary')),
-                  duration: const Duration(seconds: 1),
-                ),
-              );
-            },
+            onPressed: _showAddDiaryDialog,
             backgroundColor: const Color(0xFF009688),
             child: const Icon(Icons.add, color: Colors.white),
             tooltip: AppLocalizations.translate('create_diary'),
