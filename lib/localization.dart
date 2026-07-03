@@ -1,5 +1,4 @@
 // localization.dart
-import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppLocalizations {
@@ -79,6 +78,10 @@ class AppLocalizations {
         'trash': 'Trash',
         'mood_stats': 'Mood Statistics',
         'undo': 'Undo',
+        'delete_permanent': 'Permanently Delete',
+        'delete_confirm_perm': 'Are you sure you want to permanently delete this entry? This action cannot be undone.',
+        'entry_deleted_perm': 'Entry permanently deleted',
+        'login_again': 'Please login again',
       },
       'ms': {
         'app_title': 'Diari Saya',
@@ -138,6 +141,10 @@ class AppLocalizations {
         'trash': 'Tong Sampah',
         'mood_stats': 'Statistik Perasaan',
         'undo': 'Batal Padam',
+        'delete_permanent': 'Padam Kekal',
+        'delete_confirm_perm': 'Adakah anda pasti mahu memadamkan entri ini secara kekal? Tindakan ini tidak boleh dibatalkan.',
+        'entry_deleted_perm': 'Entri dipadam kekal',
+        'login_again': 'Sila log masuk semula',
       },
     };
 

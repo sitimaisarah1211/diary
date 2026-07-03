@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'homepage.dart';
 import 'localization.dart';
+import 'theme_notifier.dart';
 
 class RegisterPage extends StatefulWidget {
-  final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final VoidCallback onLanguageChange;
 
   const RegisterPage({
     super.key,
-    required this.isDarkMode,
     required this.onToggleTheme,
     required this.onLanguageChange,
   });
@@ -42,11 +41,11 @@ class _RegisterPageState extends State<RegisterPage> {
         email: _emailCtrl.text.trim(),
         password: _passCtrl.text.trim(),
       );
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (context) => HomePage(
-            isDarkMode: widget.isDarkMode,
             onToggleTheme: widget.onToggleTheme,
             onLanguageChange: widget.onLanguageChange,
             customTitle: "Diary",
@@ -60,95 +59,101 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDarkMode;
-    return Scaffold(
-      backgroundColor: isDark ? Colors.black : Colors.white,
-      appBar: AppBar(
-        title: Text(AppLocalizations.translate('register')),
-        backgroundColor: const Color(0xFF009688),
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-            onPressed: widget.onToggleTheme,
-            color: Colors.white,
+    return ValueListenableBuilder<bool>(
+      valueListenable: darkModeNotifier,
+      builder: (context, isDark, _) {
+        return Scaffold(
+          backgroundColor: isDark ? Colors.black : Colors.white,
+          appBar: AppBar(
+            title: Text(AppLocalizations.translate('register')),
+            backgroundColor: const Color(0xFF009688),
+            foregroundColor: Colors.white,
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(
-              controller: _emailCtrl,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.translate('email'),
-                prefixIcon: const Icon(Icons.email),
-                border: const OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _passCtrl,
-              obscureText: _obscurePassword,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.translate('password'),
-                prefixIcon: const Icon(Icons.lock),
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscurePassword ? Icons.visibility : Icons.visibility_off,
-                    color: Colors.grey,
+          body: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextField(
+                  controller: _emailCtrl,
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.translate('email'),
+                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.email, color: isDark ? Colors.white70 : Colors.black54),
+                    border: const OutlineInputBorder(),
                   ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  keyboardType: TextInputType.emailAddress,
                 ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _confirmCtrl,
-              obscureText: _obscureConfirmPassword,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.translate('confirm_password'),
-                prefixIcon: const Icon(Icons.lock_outline),
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
-                    color: Colors.grey,
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _passCtrl,
+                  obscureText: _obscurePassword,
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.translate('password'),
+                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.lock, color: isDark ? Colors.white70 : Colors.black54),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
                   ),
-                  onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                 ),
-              ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _confirmCtrl,
+                  obscureText: _obscureConfirmPassword,
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.translate('confirm_password'),
+                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.lock_outline, color: isDark ? Colors.white70 : Colors.black54),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
+                      onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _register,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF009688),
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text(
+                    AppLocalizations.translate('register'),
+                    style: const TextStyle(color: Colors.white, fontSize: 16),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    AppLocalizations.translate('already_account'),
+                    style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                  ),
+                ),
+                if (_errorMessage.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(_errorMessage, style: const TextStyle(color: Colors.red)),
+                  ),
+              ],
             ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _register,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF009688),
-                minimumSize: const Size(double.infinity, 50),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: Text(
-                AppLocalizations.translate('register'),
-                style: const TextStyle(color: Colors.white, fontSize: 16),
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(AppLocalizations.translate('already_account')),
-            ),
-            if (_errorMessage.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Text(_errorMessage, style: const TextStyle(color: Colors.red)),
-              ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

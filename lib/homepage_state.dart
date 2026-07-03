@@ -8,7 +8,6 @@ class HomePageState extends State<HomePage> {
   String _selectedFeeling = "Happy";
   final List<String> _feelings = ["Happy", "Sad", "Angry", "Excited", "Amazed"];
 
-  // ✅ Distinct emojis – Sad & Angry jelas berbeza
   final Map<String, String> _feelingEmojis = {
     "Happy": "😊",
     "Sad": "😭",
@@ -17,7 +16,6 @@ class HomePageState extends State<HomePage> {
     "Amazed": "😲",
   };
 
-  // ✅ Hanya Happy guna GIF – yang lain guna emoji
   final Map<String, String> _feelingGifs = {
     "Happy": "assets/images/happy.gif",
   };
@@ -37,11 +35,9 @@ class HomePageState extends State<HomePage> {
     _fetchWeather();
     _getLocation();
     _setupFCM();
-    // Reload user data for fresh display name
     _reloadUser();
   }
 
-  // 🔄 Muat semula data pengguna untuk dapatkan displayName terkini
   Future<void> _reloadUser() async {
     await FirebaseAuth.instance.currentUser?.reload();
     setState(() {});
@@ -162,7 +158,6 @@ class HomePageState extends State<HomePage> {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (context) => LoginPage(
-          isDarkMode: widget.isDarkMode,
           onToggleTheme: widget.onToggleTheme,
           onLanguageChange: widget.onLanguageChange,
         ),
@@ -237,7 +232,6 @@ class HomePageState extends State<HomePage> {
     }
   }
 
-  // ✅ Tiada Undo – hanya mesej ringkas selama 3 saat
   void _deleteDiary(String id, Map<String, dynamic> data) async {
     data['deletedAt'] = FieldValue.serverTimestamp();
     await FirebaseFirestore.instance.collection('deleted_diaries').doc(id).set(data);
@@ -257,33 +251,45 @@ class HomePageState extends State<HomePage> {
   void _confirmDelete(String id, Map<String, dynamic> data) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.translate('delete_title')),
-        content: Text(AppLocalizations.translate('delete_confirm')),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              AppLocalizations.translate('cancel'),
-              style: const TextStyle(fontWeight: FontWeight.bold),
+      builder: (ctx) => ValueListenableBuilder<bool>(
+        valueListenable: darkModeNotifier,
+        builder: (ctx, isDark, _) {
+          return AlertDialog(
+            backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+            title: Text(
+              AppLocalizations.translate('delete_title'),
+              style: TextStyle(color: isDark ? Colors.white : Colors.black),
             ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            content: Text(
+              AppLocalizations.translate('delete_confirm'),
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
             ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              _deleteDiary(id, data);
-            },
-            child: Text(
-              AppLocalizations.translate('yes'),
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(
+                  AppLocalizations.translate('cancel'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                ),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade600,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _deleteDiary(id, data);
+                },
+                child: Text(
+                  AppLocalizations.translate('yes'),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -293,102 +299,116 @@ class HomePageState extends State<HomePage> {
     final TextEditingController descCtrl = TextEditingController(text: oldDesc);
     showDialog(
       context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(AppLocalizations.translate('edit_diary')),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButtonFormField<String>(
-                    value: newFeeling,
-                    items: _feelings.map((f) {
-                      return DropdownMenuItem(
-                        value: f,
-                        child: Row(
-                          children: [
-                            _getFeelingWidget(f, size: 32),
-                            const SizedBox(width: 8),
-                            Text(f),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) => newFeeling = val!,
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: AppLocalizations.translate('feeling'),
+      builder: (ctx) => ValueListenableBuilder<bool>(
+        valueListenable: darkModeNotifier,
+        builder: (ctx, isDark, _) {
+          return AlertDialog(
+            backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+            title: Text(
+              AppLocalizations.translate('edit_diary'),
+              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: newFeeling,
+                      items: _feelings.map((f) {
+                        return DropdownMenuItem(
+                          value: f,
+                          child: Row(
+                            children: [
+                              _getFeelingWidget(f, size: 32),
+                              const SizedBox(width: 8),
+                              Text(f, style: TextStyle(color: isDark ? Colors.white : Colors.black)),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) => newFeeling = val!,
+                      dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        hintText: AppLocalizations.translate('feeling'),
+                        hintStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: descCtrl,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.translate('description'),
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(10)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: descCtrl,
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.translate('description'),
+                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                    ),
                   ),
+                  maxLines: null,
+                  minLines: 3,
                 ),
-                maxLines: null,
-                minLines: 3,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(AppLocalizations.translate('cancel')),
+              ],
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF009688),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(
+                  AppLocalizations.translate('cancel'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                ),
               ),
-              onPressed: () async {
-                if (descCtrl.text.trim().isEmpty) {
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF009688),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () async {
+                  if (descCtrl.text.trim().isEmpty) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(AppLocalizations.translate('please_enter_description')),
+                        backgroundColor: Colors.orange,
+                      ),
+                    );
+                    return;
+                  }
+                  await FirebaseFirestore.instance
+                      .collection("diaries")
+                      .doc(id)
+                      .update({
+                    "feeling": newFeeling,
+                    "description": descCtrl.text.trim(),
+                  });
                   if (!mounted) return;
+                  Navigator.of(context).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(AppLocalizations.translate('please_enter_description')),
-                      backgroundColor: Colors.orange,
+                      content: Text(AppLocalizations.translate('entry_updated')),
+                      backgroundColor: Colors.green,
+                      duration: const Duration(seconds: 1),
                     ),
                   );
-                  return;
-                }
-                await FirebaseFirestore.instance
-                    .collection("diaries")
-                    .doc(id)
-                    .update({
-                  "feeling": newFeeling,
-                  "description": descCtrl.text.trim(),
-                });
-                Navigator.pop(ctx);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(AppLocalizations.translate('entry_updated')),
-                    backgroundColor: Colors.green,
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
-              },
-              child: Text(
-                AppLocalizations.translate('update'),
-                style: const TextStyle(color: Colors.white),
+                },
+                child: Text(
+                  AppLocalizations.translate('update'),
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -434,41 +454,54 @@ class HomePageState extends State<HomePage> {
           .collection('diaries')
           .where('userId', isEqualTo: user.uid)
           .get();
+      if (!mounted) return;
       final feelings = snapshot.docs.map((doc) => doc['feeling']?.toString() ?? 'Unknown').toList();
       if (feelings.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Tiada data statistik'), backgroundColor: Colors.grey),
-          );
-        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Tiada data statistik'), backgroundColor: Colors.grey),
+        );
         return;
       }
       final counts = <String, int>{};
       for (var f in feelings) {
         counts[f] = (counts[f] ?? 0) + 1;
       }
+      if (!mounted) return;
       showDialog(
         context: context,
-        builder: (_) => AlertDialog(
-          title: Text(AppLocalizations.translate('mood_stats')),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: counts.entries.map((e) => 
-                ListTile(
-                  leading: _getFeelingWidget(e.key, size: 30),
-                  title: Text('${e.key}: ${e.value}'),
-                )
-              ).toList(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(_),
-              child: Text(AppLocalizations.translate('ok')),
-            ),
-          ],
+        builder: (_) => ValueListenableBuilder<bool>(
+          valueListenable: darkModeNotifier,
+          builder: (_, isDark, __) {
+            return AlertDialog(
+              backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+              title: Text(
+                AppLocalizations.translate('mood_stats'),
+                style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: counts.entries.map((e) => 
+                    ListTile(
+                      leading: _getFeelingWidget(e.key, size: 30),
+                      title: Text('${e.key}: ${e.value}', style: TextStyle(color: isDark ? Colors.white : Colors.black)),
+                    )
+                  ).toList(),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(_),
+                  child: Text(
+                    AppLocalizations.translate('ok'),
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       );
     } catch (e) {
@@ -482,120 +515,147 @@ class HomePageState extends State<HomePage> {
 
   // -------------------- Build Drawer --------------------
   Widget _buildDrawer() {
-    return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          DrawerHeader(
-            decoration: const BoxDecoration(color: Color(0xFF009688)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  FirebaseAuth.instance.currentUser?.displayName ??
-                      FirebaseAuth.instance.currentUser?.email?.split('@')[0] ??
-                      'User',
-                  style: const TextStyle(color: Colors.white, fontSize: 20),
+    return ValueListenableBuilder<bool>(
+      valueListenable: darkModeNotifier,
+      builder: (context, isDark, _) {
+        final user = FirebaseAuth.instance.currentUser;
+        final displayName = user?.displayName?.isNotEmpty == true
+            ? user!.displayName!
+            : user?.email?.split('@')[0] ?? 'User';
+
+        return Drawer(
+          backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              DrawerHeader(
+                decoration: const BoxDecoration(color: Color(0xFF009688)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      displayName,
+                      style: const TextStyle(color: Colors.white, fontSize: 20),
+                    ),
+                    Text(
+                      AppLocalizations.translate('app_title'),
+                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                    ),
+                  ],
                 ),
-                Text(
-                  AppLocalizations.translate('app_title'),
-                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+              ListTile(
+                leading: Icon(Icons.person, color: isDark ? Colors.white : Colors.black),
+                title: Text(
+                  AppLocalizations.translate('profile'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
                 ),
-              ],
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.person),
-            title: Text(AppLocalizations.translate('profile')),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProfilePage(
-                    isDarkMode: widget.isDarkMode,
-                    onToggleTheme: widget.onToggleTheme,
-                    onLanguageChange: widget.onLanguageChange,
-                  ),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ProfilePage(
+                        onToggleTheme: widget.onToggleTheme,
+                        onLanguageChange: widget.onLanguageChange,
+                      ),
+                    ),
+                  ).then((_) => _reloadUser());
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.settings, color: isDark ? Colors.white : Colors.black),
+                title: Text(
+                  AppLocalizations.translate('settings'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
                 ),
-              ).then((_) => _reloadUser()); // Refresh bila balik dari Profile
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings),
-            title: Text(AppLocalizations.translate('settings')),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => SettingsPage(
-                    isDarkMode: widget.isDarkMode,
-                    onToggleTheme: widget.onToggleTheme,
-                    onLanguageChange: widget.onLanguageChange,
-                  ),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => SettingsPage(
+                        onToggleTheme: widget.onToggleTheme,
+                        onLanguageChange: widget.onLanguageChange,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline, color: isDark ? Colors.white : Colors.black),
+                title: Text(
+                  AppLocalizations.translate('trash'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
                 ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_outline),
-            title: Text(AppLocalizations.translate('trash')),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => TrashPage(
-                    isDarkMode: widget.isDarkMode,
-                    onToggleTheme: widget.onToggleTheme,
-                    onLanguageChange: widget.onLanguageChange,
-                  ),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => TrashPage(
+                        onToggleTheme: widget.onToggleTheme,
+                        onLanguageChange: widget.onLanguageChange,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.bar_chart, color: isDark ? Colors.white : Colors.black),
+                title: Text(
+                  AppLocalizations.translate('mood_stats'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
                 ),
-              );
-            },
+                onTap: () {
+                  Navigator.pop(context);
+                  _showMoodStats();
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.search, color: isDark ? Colors.white : Colors.black),
+                title: Text(
+                  AppLocalizations.translate('search_diary'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  setState(() {
+                    _isSearching = !_isSearching;
+                    if (!_isSearching) {
+                      _searchQuery = '';
+                      _searchCtrl.clear();
+                    }
+                  });
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.logout, color: isDark ? Colors.white : Colors.black),
+                title: Text(
+                  AppLocalizations.translate('logout'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _handleLogout();
+                },
+              ),
+              ListTile(
+                leading: Icon(isDark ? Icons.light_mode : Icons.dark_mode, color: isDark ? Colors.white : Colors.black),
+                title: Text(
+                  isDark ? AppLocalizations.translate('light_mode') : AppLocalizations.translate('dark_mode'),
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _toggleTheme();
+                },
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.bar_chart),
-            title: Text(AppLocalizations.translate('mood_stats')),
-            onTap: () {
-              Navigator.pop(context);
-              _showMoodStats();
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.search),
-            title: Text(AppLocalizations.translate('search_diary')),
-            onTap: () {
-              Navigator.pop(context);
-              setState(() {
-                _isSearching = !_isSearching;
-                if (!_isSearching) {
-                  _searchQuery = '';
-                  _searchCtrl.clear();
-                }
-              });
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.logout),
-            title: Text(AppLocalizations.translate('logout')),
-            onTap: () {
-              Navigator.pop(context);
-              _handleLogout();
-            },
-          ),
-          ListTile(
-            leading: Icon(widget.isDarkMode ? Icons.light_mode : Icons.dark_mode),
-            title: Text(widget.isDarkMode ? AppLocalizations.translate('light_mode') : AppLocalizations.translate('dark_mode')),
-            onTap: () {
-              Navigator.pop(context);
-              _toggleTheme();
-            },
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -605,378 +665,396 @@ class HomePageState extends State<HomePage> {
   // -------------------- Build --------------------
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDarkMode;
-    final user = FirebaseAuth.instance.currentUser;
+    return ValueListenableBuilder<bool>(
+      valueListenable: darkModeNotifier,
+      builder: (context, isDark, _) {
+        final user = FirebaseAuth.instance.currentUser;
+        final displayName = user?.displayName?.isNotEmpty == true
+            ? user!.displayName!
+            : user?.email?.split('@')[0] ?? 'My';
 
-    // 🆕 Nama paparan: gunakan displayName jika ada, jika tidak guna email prefix
-    final displayName = user?.displayName?.isNotEmpty == true
-        ? user!.displayName!
-        : user?.email?.split('@')[0] ?? 'My';
+        final backgroundColor = isDark ? Colors.black : Colors.white;
+        final cardColor = isDark ? Colors.grey[850]! : Colors.white;
+        final textColor = isDark ? Colors.white : Colors.black;
+        final hintColor = isDark ? Colors.grey[400]! : Colors.grey[600]!;
+        final dividerColor = isDark ? Colors.grey.shade800 : Colors.grey.shade200;
 
-    return Scaffold(
-      drawer: _buildDrawer(),
-      backgroundColor: isDark ? Colors.black : const Color(0xFFE8F5E9),
-      appBar: AppBar(
-        title: _isSearching
-            ? TextField(
-                controller: _searchCtrl,
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: AppLocalizations.translate('search_hint'),
-                  hintStyle: TextStyle(color: Colors.white70),
-                  border: InputBorder.none,
-                  prefixIcon: Icon(Icons.search, color: Colors.white),
-                  suffixIcon: IconButton(
-                    icon: Icon(Icons.close, color: Colors.white),
-                    onPressed: () {
-                      setState(() {
-                        _isSearching = false;
-                        _searchQuery = '';
-                        _searchCtrl.clear();
-                      });
-                    },
-                  ),
-                ),
-                style: const TextStyle(color: Colors.white),
-                onChanged: (value) => setState(() => _searchQuery = value),
-              )
-            : Text(
-                '$displayName\'s Diary', // ✅ Paparan nama yang diedit
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-        backgroundColor: const Color(0xFF009688),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          if (!_isLoadingWeather) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  Text(_weatherIcon, style: const TextStyle(fontSize: 18)),
-                  const SizedBox(width: 4),
-                  Text(_temperature, style: const TextStyle(fontSize: 13)),
-                ],
-              ),
-            ),
-          ],
-          if (!_isSearching) ...[
-            IconButton(
-              icon: const Icon(Icons.bar_chart),
-              onPressed: _showMoodStats,
-              color: Colors.white,
-            ),
-            IconButton(
-              icon: const Icon(Icons.search),
-              onPressed: () => setState(() => _isSearching = true),
-              color: Colors.white,
-            ),
-            IconButton(
-              icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-              onPressed: _toggleTheme,
-              color: Colors.white,
-            ),
-            IconButton(
-              icon: const Icon(Icons.logout_rounded),
-              tooltip: AppLocalizations.translate('logout'),
-              onPressed: _handleLogout,
-              color: Colors.white,
-            ),
-          ],
-        ],
-      ),
-      body: Column(
-        children: [
-          // Create New Diary Section (compact)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.grey[900] : Colors.white,
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(20),
-                bottomRight: Radius.circular(20),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  spreadRadius: 2,
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppLocalizations.translate('create_diary'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButtonFormField<String>(
-                      value: _selectedFeeling,
-                      items: _feelings.map((f) {
-                        return DropdownMenuItem(
-                          value: f,
-                          child: Row(
-                            children: [
-                              _getFeelingWidget(f, size: 28),
-                              const SizedBox(width: 6),
-                              Text(f),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) => setState(() => _selectedFeeling = val!),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        hintText: AppLocalizations.translate('how_feeling'),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        return Scaffold(
+          drawer: _buildDrawer(),
+          backgroundColor: backgroundColor,
+          appBar: AppBar(
+            title: _isSearching
+                ? TextField(
+                    controller: _searchCtrl,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: AppLocalizations.translate('search_hint'),
+                      hintStyle: TextStyle(color: Colors.white70),
+                      border: InputBorder.none,
+                      prefixIcon: Icon(Icons.search, color: Colors.white),
+                      suffixIcon: IconButton(
+                        icon: Icon(Icons.close, color: Colors.white),
+                        onPressed: () {
+                          setState(() {
+                            _isSearching = false;
+                            _searchQuery = '';
+                            _searchCtrl.clear();
+                          });
+                        },
                       ),
                     ),
+                    style: const TextStyle(color: Colors.white),
+                    onChanged: (value) => setState(() => _searchQuery = value),
+                  )
+                : Text(
+                    '$displayName\'s Diary',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: _getFeelingWidget(_selectedFeeling, size: 60),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+            backgroundColor: const Color(0xFF009688),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            actions: [
+              if (!_isLoadingWeather) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _descCtrl,
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            hintText: AppLocalizations.translate('whats_mind'),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                          ),
-                          maxLines: null,
-                          minLines: 2,
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          _isListening ? Icons.stop : Icons.mic,
-                          color: _isListening ? Colors.red : const Color(0xFF009688),
-                        ),
-                        onPressed: _isListening ? _stopVoiceSearch : _startVoiceSearch,
-                        tooltip: _isListening ? "Stop" : "Voice input",
-                        padding: const EdgeInsets.all(8),
-                      ),
+                      Text(_weatherIcon, style: const TextStyle(fontSize: 18)),
+                      const SizedBox(width: 4),
+                      Text(_temperature, style: const TextStyle(fontSize: 13)),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _saveDiary,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF009688),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: Text(
-                      AppLocalizations.translate('save_diary'),
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
-                    ),
-                  ),
+              ],
+              if (!_isSearching) ...[
+                IconButton(
+                  icon: const Icon(Icons.bar_chart),
+                  onPressed: _showMoodStats,
+                  color: Colors.white,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  onPressed: () => setState(() => _isSearching = true),
+                  color: Colors.white,
+                ),
+                // ❌ Tiada IconButton tema di sini
+                IconButton(
+                  icon: const Icon(Icons.logout_rounded),
+                  tooltip: AppLocalizations.translate('logout'),
+                  onPressed: _handleLogout,
+                  color: Colors.white,
                 ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 6),
-          // Diary Entries List
-          Expanded(
-            child: StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection("diaries")
-                  .where("userId", isEqualTo: user?.uid)
-                  .orderBy("createdAt", descending: true)
-                  .snapshots(),
-              builder: (ctx, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF009688)),
-                  );
-                }
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
-                        const SizedBox(height: 16),
-                        Text(
-                          AppLocalizations.translate('error_loading'),
-                          style: TextStyle(color: Colors.grey.shade600),
-                        ),
-                      ],
+          body: Column(
+            children: [
+              // --- Create New Diary Section ---
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.grey[900] : Colors.white,
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(20),
+                    bottomRight: Radius.circular(20),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isDark ? const Color.fromRGBO(0, 0, 0, 0.1) : const Color.fromRGBO(128, 128, 128, 0.1),
+                      spreadRadius: 2,
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
                     ),
-                  );
-                }
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.book, size: 60, color: Colors.grey),
-                        const SizedBox(height: 16),
-                        Text(
-                          AppLocalizations.translate('no_entries'),
-                          style: const TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          AppLocalizations.translate('start_writing'),
-                          style: const TextStyle(fontSize: 14, color: Colors.grey),
-                        ),
-                      ],
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppLocalizations.translate('create_diary'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
                     ),
-                  );
-                }
-
-                final docs = snapshot.data!.docs;
-                final filteredDocs = _searchQuery.isEmpty
-                    ? docs
-                    : docs.where((doc) {
-                        final data = doc.data() as Map<String, dynamic>;
-                        final desc = data['description']?.toString() ?? '';
-                        final feeling = data['feeling']?.toString() ?? '';
-                        return desc.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                            feeling.toLowerCase().contains(_searchQuery.toLowerCase());
-                      }).toList();
-
-                if (filteredDocs.isEmpty) {
-                  return Center(
-                    child: Text(
-                      AppLocalizations.translate('no_match'),
-                      style: const TextStyle(fontSize: 16, color: Colors.grey),
-                    ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async => setState(() {}),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(10),
-                    itemCount: filteredDocs.length,
-                    itemBuilder: (ctx, i) {
-                      final diary = filteredDocs[i];
-                      final data = diary.data() as Map<String, dynamic>;
-                      final feeling = data['feeling']?.toString() ?? "Happy";
-                      final description = data['description']?.toString() ?? "";
-                      final timestamp = data['createdAt'] as Timestamp?;
-                      final date = timestamp != null ? timestamp.toDate() : DateTime.now();
-                      final location = data['location']?.toString() ?? "";
-                      final weather = data['weather']?.toString() ?? "";
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.grey[850] : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withOpacity(0.08),
-                              spreadRadius: 1,
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                _getFeelingWidget(feeling, size: 28),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        feeling,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                      ),
-                                      Text(
-                                        _formatDate(date),
-                                        style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.edit, color: Colors.blue.shade600, size: 20),
-                                  onPressed: () => _editDiary(diary.id, feeling, description),
-                                  tooltip: AppLocalizations.translate('edit_diary'),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.delete, color: Colors.red.shade600, size: 20),
-                                  onPressed: () => _confirmDelete(diary.id, data),
-                                  tooltip: AppLocalizations.translate('delete_title'),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(description, style: const TextStyle(fontSize: 13, height: 1.3)),
-                            if (weather.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF009688).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(weather, style: const TextStyle(fontSize: 10)),
-                                      if (location.isNotEmpty && 
-                                          !location.contains('Unable') && 
-                                          !location.contains('disabled') && 
-                                          !location.contains('denied')) ...[
-                                        const SizedBox(width: 4),
-                                        Icon(Icons.location_on, size: 10, color: Colors.grey.shade600),
-                                        Text(location, style: TextStyle(fontSize: 9, color: Colors.grey.shade600)),
-                                      ],
-                                    ],
-                                  ),
-                                ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: dividerColor),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _selectedFeeling,
+                          items: _feelings.map((f) {
+                            return DropdownMenuItem(
+                              value: f,
+                              child: Row(
+                                children: [
+                                  _getFeelingWidget(f, size: 28),
+                                  const SizedBox(width: 6),
+                                  Text(f, style: TextStyle(color: textColor)),
+                                ],
                               ),
+                            );
+                          }).toList(),
+                          onChanged: (val) => setState(() => _selectedFeeling = val!),
+                          dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+                          decoration: InputDecoration(
+                            border: InputBorder.none,
+                            hintText: AppLocalizations.translate('how_feeling'),
+                            hintStyle: TextStyle(color: hintColor),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: _getFeelingWidget(_selectedFeeling, size: 60),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: dividerColor),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _descCtrl,
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                hintText: AppLocalizations.translate('whats_mind'),
+                                hintStyle: TextStyle(color: hintColor),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              ),
+                              maxLines: null,
+                              minLines: 2,
+                              style: TextStyle(fontSize: 14, color: textColor),
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              _isListening ? Icons.stop : Icons.mic,
+                              color: _isListening ? Colors.red : const Color(0xFF009688),
+                            ),
+                            onPressed: _isListening ? _stopVoiceSearch : _startVoiceSearch,
+                            tooltip: _isListening ? "Stop" : "Voice input",
+                            padding: const EdgeInsets.all(8),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _saveDiary,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF009688),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        child: Text(
+                          AppLocalizations.translate('save_diary'),
+                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              // --- Diary Entries List ---
+              Expanded(
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection("diaries")
+                      .where("userId", isEqualTo: user?.uid)
+                      .orderBy("createdAt", descending: true)
+                      .snapshots(),
+                  builder: (ctx, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(color: Color(0xFF009688)),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
+                            const SizedBox(height: 16),
+                            Text(
+                              AppLocalizations.translate('error_loading'),
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
                           ],
                         ),
                       );
-                    },
-                  ),
-                );
-              },
-            ),
+                    }
+                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.book, size: 60, color: Colors.grey),
+                            const SizedBox(height: 16),
+                            Text(
+                              AppLocalizations.translate('no_entries'),
+                              style: TextStyle(fontSize: 16, color: Colors.grey),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              AppLocalizations.translate('start_writing'),
+                              style: TextStyle(fontSize: 14, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final docs = snapshot.data!.docs;
+                    final filteredDocs = _searchQuery.isEmpty
+                        ? docs
+                        : docs.where((doc) {
+                            final data = doc.data() as Map<String, dynamic>;
+                            final desc = data['description']?.toString() ?? '';
+                            final feeling = data['feeling']?.toString() ?? '';
+                            return desc.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                                feeling.toLowerCase().contains(_searchQuery.toLowerCase());
+                          }).toList();
+
+                    if (filteredDocs.isEmpty) {
+                      return Center(
+                        child: Text(
+                          AppLocalizations.translate('no_match'),
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        ),
+                      );
+                    }
+
+                    return RefreshIndicator(
+                      onRefresh: () async => setState(() {}),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(10),
+                        itemCount: filteredDocs.length,
+                        itemBuilder: (ctx, i) {
+                          final diary = filteredDocs[i];
+                          final data = diary.data() as Map<String, dynamic>;
+                          final feeling = data['feeling']?.toString() ?? "Happy";
+                          final description = data['description']?.toString() ?? "";
+                          final timestamp = data['createdAt'] as Timestamp?;
+                          final date = timestamp != null ? timestamp.toDate() : DateTime.now();
+                          final location = data['location']?.toString() ?? "";
+                          final weather = data['weather']?.toString() ?? "";
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: cardColor,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isDark ? const Color.fromRGBO(0, 0, 0, 0.08) : const Color.fromRGBO(128, 128, 128, 0.08),
+                                  spreadRadius: 1,
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    _getFeelingWidget(feeling, size: 28),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            feeling,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15,
+                                              color: textColor,
+                                            ),
+                                          ),
+                                          Text(
+                                            _formatDate(date),
+                                            style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: Icon(Icons.edit, color: Colors.blue.shade600, size: 20),
+                                      onPressed: () => _editDiary(diary.id, feeling, description),
+                                      tooltip: AppLocalizations.translate('edit_diary'),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                    ),
+                                    IconButton(
+                                      icon: Icon(Icons.delete, color: Colors.red.shade600, size: 20),
+                                      onPressed: () => _confirmDelete(diary.id, data),
+                                      tooltip: AppLocalizations.translate('delete_title'),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  description,
+                                  style: TextStyle(fontSize: 13, height: 1.3, color: textColor),
+                                ),
+                                if (weather.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0x1A009688),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(weather, style: TextStyle(fontSize: 10, color: textColor)),
+                                          if (location.isNotEmpty && 
+                                              !location.contains('Unable') && 
+                                              !location.contains('disabled') && 
+                                              !location.contains('denied')) ...[
+                                            const SizedBox(width: 4),
+                                            Icon(Icons.location_on, size: 10, color: Colors.grey.shade600),
+                                            Text(location, style: TextStyle(fontSize: 9, color: Colors.grey.shade600)),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

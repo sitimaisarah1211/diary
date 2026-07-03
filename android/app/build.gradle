@@ -18,6 +18,7 @@ def flutterVersionName = localProperties.getProperty('flutter.versionName') ?: '
 
 android {
     namespace "com.example.diaryapp"
+    ndkVersion = "28.2.13676358"   // ✅ Ditambah untuk keserasian speech_to_text
     compileSdk flutter.compileSdkVersion
 
     compileOptions {

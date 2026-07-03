@@ -13,18 +13,17 @@ import 'settings_page.dart';
 import 'trash_page.dart';
 import 'localization.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'theme_notifier.dart';
 
 part 'homepage_state.dart';
 
 class HomePage extends StatefulWidget {
-  final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final VoidCallback onLanguageChange;
   final String customTitle;
 
   const HomePage({
     super.key,
-    required this.isDarkMode,
     required this.onToggleTheme,
     required this.onLanguageChange,
     this.customTitle = "Diary",
