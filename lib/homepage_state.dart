@@ -625,7 +625,6 @@ class HomePageState extends State<HomePage> {
         builder: (ctx, isDark, _) {
           return StatefulBuilder(
             builder: (context, setDialogState) {
-              // Fungsi mula mendengar
               void startListening() async {
                 bool available = await speechDialog.initialize(
                   onStatus: (status) {
@@ -657,7 +656,6 @@ class HomePageState extends State<HomePage> {
                 setDialogState(() => isListeningDialog = false);
               }
 
-              // Fungsi untuk tutup dialog dengan menghentikan suara jika masih aktif
               void closeDialog() {
                 if (isListeningDialog) stopListening();
                 Navigator.pop(ctx);
@@ -675,7 +673,6 @@ class HomePageState extends State<HomePage> {
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Dropdown perasaan
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
@@ -708,12 +705,10 @@ class HomePageState extends State<HomePage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    // Paparan GIF / emoji perasaan terpilih
                     Center(
                       child: _getFeelingWidget(selectedFeeling, size: 60),
                     ),
                     const SizedBox(height: 12),
-                    // Medan teks dengan butang mikrofon
                     Container(
                       decoration: BoxDecoration(
                         border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
@@ -983,9 +978,20 @@ class HomePageState extends State<HomePage> {
                     style: const TextStyle(color: Colors.white),
                     onChanged: (value) => setState(() => _searchQuery = value),
                   )
-                : Text(
-                    '$displayName\'s Diary',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                : Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '$displayName\'s Diary',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
                   ),
             backgroundColor: const Color(0xFF009688),
             foregroundColor: Colors.white,
