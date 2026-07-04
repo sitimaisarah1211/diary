@@ -165,6 +165,133 @@ class HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _buildEntryDetailPage({
+    required String feeling,
+    required String description,
+    required DateTime date,
+    required String location,
+    required String weather,
+    required bool isDark,
+    required Color textColor,
+    required Color cardColor,
+  }) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.translate('view_entry')),
+        backgroundColor: const Color(0xFF009688),
+        foregroundColor: Colors.white,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isDark ? const Color.fromRGBO(0, 0, 0, 0.14) : const Color.fromRGBO(128, 128, 128, 0.12),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _getFeelingWidget(feeling, size: 42),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                feeling,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _formatDate(date),
+                                style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      AppLocalizations.translate('description'),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      description.isEmpty ? AppLocalizations.translate('no_entries') : description,
+                      style: TextStyle(fontSize: 15, height: 1.5, color: textColor),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (location.isNotEmpty || weather.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (location.isNotEmpty)
+                        Row(
+                          children: [
+                            Icon(Icons.location_on, color: const Color(0xFF009688), size: 18),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                location,
+                                style: TextStyle(color: textColor, fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (location.isNotEmpty && weather.isNotEmpty) const SizedBox(height: 8),
+                      if (weather.isNotEmpty)
+                        Row(
+                          children: [
+                            Icon(Icons.cloud_outlined, color: const Color(0xFF009688), size: 18),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                weather,
+                                style: TextStyle(color: textColor, fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // -------------------- Helper: GIF/Emoji --------------------
   Widget _getFeelingWidget(String feeling, {double size = 60}) {
     if (feeling == "Happy" && _feelingGifs.containsKey(feeling)) {
@@ -1273,27 +1400,17 @@ class HomePageState extends State<HomePage> {
                                 onTap: () {
                                   Navigator.push(
                                     context,
-                                    PageRouteBuilder(
-                                      pageBuilder: (context, animation, secondaryAnimation) {
-                                        return Scaffold(
-                                          appBar: AppBar(
-                                            title: Text(AppLocalizations.translate('view_entry')),
-                                            backgroundColor: const Color(0xFF009688),
-                                          ),
-                                          body: Center(
-                                            child: Text(AppLocalizations.translate('diary')),
-                                          ),
-                                        );
-                                      },
-                                      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                                        return SlideTransition(
-                                          position: Tween<Offset>(
-                                            begin: const Offset(0, 1),
-                                            end: Offset.zero,
-                                          ).animate(animation),
-                                          child: child,
-                                        );
-                                      },
+                                    MaterialPageRoute(
+                                      builder: (context) => _buildEntryDetailPage(
+                                        feeling: feeling,
+                                        description: description,
+                                        date: date,
+                                        location: location,
+                                        weather: weather,
+                                        isDark: isDark,
+                                        textColor: textColor,
+                                        cardColor: cardColor,
+                                      ),
                                     ),
                                   );
                                 },
