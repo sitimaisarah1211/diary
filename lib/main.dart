@@ -24,7 +24,7 @@ void main() async {
 
   // Muat tema dari SharedPreferences
   final prefs = await SharedPreferences.getInstance();
-  final isDark = prefs.getBool('isDarkMode') ?? true;
+  final isDark = prefs.getBool('isDarkMode') ?? false;
   darkModeNotifier.value = isDark;
 
   final fcm = FirebaseMessaging.instance;

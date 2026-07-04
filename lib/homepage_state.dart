@@ -210,14 +210,13 @@ class HomePageState extends State<HomePage> {
         "weather": "$_weatherIcon $_temperature",
       });
 
-      // Clear main form only if it was used (i.e., if the controller has text)
       if (_descCtrl.text.isNotEmpty) {
         _descCtrl.clear();
         setState(() => _selectedFeeling = "Happy");
       }
 
       if (!mounted) return;
-      Navigator.pop(context); // Close loading dialog
+      Navigator.pop(context);
       _showSuccessDialog(AppLocalizations.translate('diary_saved'));
     } catch (e) {
       if (!mounted) return;
@@ -951,474 +950,512 @@ class HomePageState extends State<HomePage> {
         final hintColor = isDark ? Colors.grey[400]! : Colors.grey[600]!;
         final dividerColor = isDark ? Colors.grey.shade800 : Colors.grey.shade200;
 
-        return Scaffold(
-          drawer: _buildDrawer(),
-          backgroundColor: backgroundColor,
-          appBar: AppBar(
-            title: _isSearching
-                ? TextField(
-                    controller: _searchCtrl,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: AppLocalizations.translate('search_hint'),
-                      hintStyle: TextStyle(color: Colors.white70),
-                      border: InputBorder.none,
-                      prefixIcon: Icon(Icons.search, color: Colors.white),
-                      suffixIcon: IconButton(
-                        icon: Icon(Icons.close, color: Colors.white),
-                        onPressed: () {
-                          setState(() {
-                            _isSearching = false;
-                            _searchQuery = '';
-                            _searchCtrl.clear();
-                          });
-                        },
-                      ),
-                    ),
-                    style: const TextStyle(color: Colors.white),
-                    onChanged: (value) => setState(() => _searchQuery = value),
-                  )
-                : Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '$displayName\'s Diary',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-            backgroundColor: const Color(0xFF009688),
-            foregroundColor: Colors.white,
-            elevation: 0,
-            actions: [
-              if (!_isLoadingWeather) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    children: [
-                      Text(_weatherIcon, style: const TextStyle(fontSize: 18)),
-                      const SizedBox(width: 4),
-                      Text(_temperature, style: const TextStyle(fontSize: 13)),
-                    ],
-                  ),
-                ),
-              ],
-              if (!_isSearching) ...[
-                IconButton(
-                  icon: const Icon(Icons.bar_chart),
-                  onPressed: _showMoodStats,
-                  color: Colors.white,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.search),
-                  onPressed: () => setState(() => _isSearching = true),
-                  color: Colors.white,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.logout_rounded),
-                  tooltip: AppLocalizations.translate('logout'),
-                  onPressed: _handleLogout,
-                  color: Colors.white,
-                ),
-              ],
-            ],
-          ),
-          body: Column(
-            children: [
-              // --- Create New Diary Section (borang utama) ---
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.grey[900] : Colors.white,
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark ? const Color.fromRGBO(0, 0, 0, 0.1) : const Color.fromRGBO(128, 128, 128, 0.1),
-                      spreadRadius: 2,
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      AppLocalizations.translate('create_diary'),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: dividerColor),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _selectedFeeling,
-                          items: _feelings.map((f) {
-                            return DropdownMenuItem(
-                              value: f,
-                              child: Row(
-                                children: [
-                                  _getFeelingWidget(f, size: 28),
-                                  const SizedBox(width: 6),
-                                  Text(f, style: TextStyle(color: textColor)),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (val) => setState(() => _selectedFeeling = val!),
-                          dropdownColor: isDark ? Colors.grey[900] : Colors.white,
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            hintText: AppLocalizations.translate('how_feeling'),
-                            hintStyle: TextStyle(color: hintColor),
-                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // Untuk landskap, kita boleh kurangkan padding atau saiz
+            final isLandscape = constraints.maxWidth > constraints.maxHeight;
+            final horizontalPadding = isLandscape ? 12.0 : 16.0;
+            final verticalPadding = isLandscape ? 8.0 : 12.0;
+
+            return Scaffold(
+              drawer: _buildDrawer(),
+              backgroundColor: backgroundColor,
+              appBar: AppBar(
+                title: _isSearching
+                    ? TextField(
+                        controller: _searchCtrl,
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          hintText: AppLocalizations.translate('search_hint'),
+                          hintStyle: TextStyle(color: Colors.white70),
+                          border: InputBorder.none,
+                          prefixIcon: Icon(Icons.search, color: Colors.white),
+                          suffixIcon: IconButton(
+                            icon: Icon(Icons.close, color: Colors.white),
+                            onPressed: () {
+                              setState(() {
+                                _isSearching = false;
+                                _searchQuery = '';
+                                _searchCtrl.clear();
+                              });
+                            },
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Center(
-                      child: _getFeelingWidget(_selectedFeeling, size: 60),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: dividerColor),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
+                        style: const TextStyle(color: Colors.white),
+                        onChanged: (value) => setState(() => _searchQuery = value),
+                      )
+                    : Row(
                         children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _descCtrl,
-                              decoration: InputDecoration(
-                                border: InputBorder.none,
-                                hintText: AppLocalizations.translate('whats_mind'),
-                                hintStyle: TextStyle(color: hintColor),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          Flexible(
+                            child: Text(
+                              '$displayName\'s Diary',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
                               ),
-                              maxLines: null,
-                              minLines: 2,
-                              style: TextStyle(fontSize: 14, color: textColor),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
                           ),
-                          IconButton(
-                            icon: Icon(
-                              _isListening ? Icons.stop : Icons.mic,
-                              color: _isListening ? Colors.red : const Color(0xFF009688),
-                            ),
-                            onPressed: _isListening ? _stopVoiceSearch : _startVoiceSearch,
-                            tooltip: _isListening ? "Stop" : "Voice input",
-                            padding: const EdgeInsets.all(8),
+                        ],
+                      ),
+                backgroundColor: const Color(0xFF009688),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                actions: [
+                  if (!_isLoadingWeather) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_weatherIcon, style: const TextStyle(fontSize: 16)),
+                          const SizedBox(width: 2),
+                          Text(
+                            _temperature,
+                            style: const TextStyle(fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => _saveDiary(_selectedFeeling, _descCtrl.text),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF009688),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          elevation: 2,
-                        ),
-                        child: Text(
-                          AppLocalizations.translate('save_diary'),
-                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                      ),
+                  ],
+                  if (!_isSearching) ...[
+                    IconButton(
+                      icon: const Icon(Icons.bar_chart, size: 22),
+                      onPressed: _showMoodStats,
+                      color: Colors.white,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.search, size: 22),
+                      onPressed: () => setState(() => _isSearching = true),
+                      color: Colors.white,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.logout_rounded, size: 22),
+                      tooltip: AppLocalizations.translate('logout'),
+                      onPressed: _handleLogout,
+                      color: Colors.white,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
                     ),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(height: 6),
-              // --- Diary Entries List ---
-              Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection("diaries")
-                      .where("userId", isEqualTo: user?.uid)
-                      .orderBy("createdAt", descending: true)
-                      .snapshots(),
-                  builder: (ctx, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(
-                        child: CircularProgressIndicator(color: Color(0xFF009688)),
-                      );
-                    }
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
-                            const SizedBox(height: 16),
-                            Text(
-                              AppLocalizations.translate('error_loading'),
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          ],
+              body: Column(
+                children: [
+                  // --- Create New Diary Section ---
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                      vertical: verticalPadding,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.grey[900] : Colors.white,
+                      borderRadius: const BorderRadius.only(
+                        bottomLeft: Radius.circular(20),
+                        bottomRight: Radius.circular(20),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isDark ? const Color.fromRGBO(0, 0, 0, 0.1) : const Color.fromRGBO(128, 128, 128, 0.1),
+                          spreadRadius: 2,
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
                         ),
-                      );
-                    }
-                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.book, size: 60, color: Colors.grey),
-                            const SizedBox(height: 16),
-                            Text(
-                              AppLocalizations.translate('no_entries'),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          AppLocalizations.translate('create_diary'),
+                          style: TextStyle(
+                            fontSize: isLandscape ? 14 : 16,
+                            fontWeight: FontWeight.bold,
+                            color: textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: dividerColor),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _selectedFeeling,
+                              items: _feelings.map((f) {
+                                return DropdownMenuItem(
+                                  value: f,
+                                  child: Row(
+                                    children: [
+                                      _getFeelingWidget(f, size: 24),
+                                      const SizedBox(width: 6),
+                                      Text(f, style: TextStyle(color: textColor, fontSize: isLandscape ? 12 : 14)),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (val) => setState(() => _selectedFeeling = val!),
+                              dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                hintText: AppLocalizations.translate('how_feeling'),
+                                hintStyle: TextStyle(color: hintColor, fontSize: isLandscape ? 12 : 14),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Center(
+                          child: _getFeelingWidget(_selectedFeeling, size: isLandscape ? 40 : 60),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: dividerColor),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _descCtrl,
+                                  decoration: InputDecoration(
+                                    border: InputBorder.none,
+                                    hintText: AppLocalizations.translate('whats_mind'),
+                                    hintStyle: TextStyle(color: hintColor, fontSize: isLandscape ? 12 : 14),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  ),
+                                  maxLines: null,
+                                  minLines: isLandscape ? 1 : 2,
+                                  style: TextStyle(fontSize: isLandscape ? 12 : 14, color: textColor),
+                                ),
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  _isListening ? Icons.stop : Icons.mic,
+                                  color: _isListening ? Colors.red : const Color(0xFF009688),
+                                  size: isLandscape ? 20 : 24,
+                                ),
+                                onPressed: _isListening ? _stopVoiceSearch : _startVoiceSearch,
+                                tooltip: _isListening ? "Stop" : "Voice input",
+                                padding: const EdgeInsets.all(6),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => _saveDiary(_selectedFeeling, _descCtrl.text),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF009688),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: EdgeInsets.symmetric(vertical: isLandscape ? 10 : 14),
+                              elevation: 2,
+                            ),
+                            child: Text(
+                              AppLocalizations.translate('save_diary'),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: isLandscape ? 13 : 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  // --- Diary Entries List ---
+                  Expanded(
+                    child: StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection("diaries")
+                          .where("userId", isEqualTo: user?.uid)
+                          .orderBy("createdAt", descending: true)
+                          .snapshots(),
+                      builder: (ctx, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(color: Color(0xFF009688)),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
+                                const SizedBox(height: 16),
+                                Text(
+                                  AppLocalizations.translate('error_loading'),
+                                  style: TextStyle(color: Colors.grey.shade600),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.book, size: 60, color: Colors.grey),
+                                const SizedBox(height: 16),
+                                Text(
+                                  AppLocalizations.translate('no_entries'),
+                                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  AppLocalizations.translate('start_writing'),
+                                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        final docs = snapshot.data!.docs;
+                        final filteredDocs = _searchQuery.isEmpty
+                            ? docs
+                            : docs.where((doc) {
+                                final data = doc.data() as Map<String, dynamic>;
+                                final desc = data['description']?.toString() ?? '';
+                                final feeling = data['feeling']?.toString() ?? '';
+                                return desc.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                                    feeling.toLowerCase().contains(_searchQuery.toLowerCase());
+                              }).toList();
+
+                        if (filteredDocs.isEmpty) {
+                          return Center(
+                            child: Text(
+                              AppLocalizations.translate('no_match'),
                               style: TextStyle(fontSize: 16, color: Colors.grey),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              AppLocalizations.translate('start_writing'),
-                              style: TextStyle(fontSize: 14, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
+                          );
+                        }
 
-                    final docs = snapshot.data!.docs;
-                    final filteredDocs = _searchQuery.isEmpty
-                        ? docs
-                        : docs.where((doc) {
-                            final data = doc.data() as Map<String, dynamic>;
-                            final desc = data['description']?.toString() ?? '';
-                            final feeling = data['feeling']?.toString() ?? '';
-                            return desc.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                                feeling.toLowerCase().contains(_searchQuery.toLowerCase());
-                          }).toList();
+                        return RefreshIndicator(
+                          onRefresh: () async {
+                            await Future.delayed(const Duration(milliseconds: 300));
+                            setState(() {});
+                          },
+                          color: const Color(0xFF009688),
+                          backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+                          strokeWidth: 2.5,
+                          child: ListView.builder(
+                            padding: EdgeInsets.all(isLandscape ? 6 : 10),
+                            itemCount: filteredDocs.length,
+                            itemBuilder: (ctx, i) {
+                              final diary = filteredDocs[i];
+                              final data = diary.data() as Map<String, dynamic>;
+                              final feeling = data['feeling']?.toString() ?? "Happy";
+                              final description = data['description']?.toString() ?? "";
+                              final timestamp = data['createdAt'] as Timestamp?;
+                              final date = timestamp != null ? timestamp.toDate() : DateTime.now();
+                              final location = data['location']?.toString() ?? "";
+                              final weather = data['weather']?.toString() ?? "";
 
-                    if (filteredDocs.isEmpty) {
-                      return Center(
-                        child: Text(
-                          AppLocalizations.translate('no_match'),
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                      );
-                    }
-
-                    return RefreshIndicator(
-                      onRefresh: () async {
-                        await Future.delayed(const Duration(milliseconds: 300));
-                        setState(() {});
-                      },
-                      color: const Color(0xFF009688),
-                      backgroundColor: isDark ? Colors.grey[900] : Colors.white,
-                      strokeWidth: 2.5,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(10),
-                        itemCount: filteredDocs.length,
-                        itemBuilder: (ctx, i) {
-                          final diary = filteredDocs[i];
-                          final data = diary.data() as Map<String, dynamic>;
-                          final feeling = data['feeling']?.toString() ?? "Happy";
-                          final description = data['description']?.toString() ?? "";
-                          final timestamp = data['createdAt'] as Timestamp?;
-                          final date = timestamp != null ? timestamp.toDate() : DateTime.now();
-                          final location = data['location']?.toString() ?? "";
-                          final weather = data['weather']?.toString() ?? "";
-
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                PageRouteBuilder(
-                                  pageBuilder: (context, animation, secondaryAnimation) {
-                                    return Scaffold(
-                                      appBar: AppBar(
-                                        title: Text(AppLocalizations.translate('view_entry')),
-                                        backgroundColor: const Color(0xFF009688),
+                              return GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    PageRouteBuilder(
+                                      pageBuilder: (context, animation, secondaryAnimation) {
+                                        return Scaffold(
+                                          appBar: AppBar(
+                                            title: Text(AppLocalizations.translate('view_entry')),
+                                            backgroundColor: const Color(0xFF009688),
+                                          ),
+                                          body: Center(
+                                            child: Text(AppLocalizations.translate('diary')),
+                                          ),
+                                        );
+                                      },
+                                      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                        return SlideTransition(
+                                          position: Tween<Offset>(
+                                            begin: const Offset(0, 1),
+                                            end: Offset.zero,
+                                          ).animate(animation),
+                                          child: child,
+                                        );
+                                      },
+                                    ),
+                                  );
+                                },
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: EdgeInsets.all(isLandscape ? 10 : 14),
+                                  decoration: BoxDecoration(
+                                    color: cardColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: isDark ? const Color.fromRGBO(0, 0, 0, 0.08) : const Color.fromRGBO(128, 128, 128, 0.08),
+                                        spreadRadius: 1,
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
                                       ),
-                                      body: Center(
-                                        child: Text(AppLocalizations.translate('diary')),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          _getFeelingWidget(feeling, size: isLandscape ? 20 : 28),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  feeling,
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: isLandscape ? 12 : 15,
+                                                    color: textColor,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  _formatDate(date),
+                                                  style: TextStyle(fontSize: isLandscape ? 8 : 10, color: Colors.grey.shade500),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            icon: Icon(Icons.edit, color: Colors.blue.shade600, size: isLandscape ? 16 : 20),
+                                            onPressed: () => _editDiary(diary.id, feeling, description),
+                                            tooltip: AppLocalizations.translate('edit_diary'),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                          ),
+                                          IconButton(
+                                            icon: Icon(Icons.delete, color: Colors.red.shade600, size: isLandscape ? 16 : 20),
+                                            onPressed: () => _confirmDelete(diary.id, data),
+                                            tooltip: AppLocalizations.translate('delete_title'),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                          ),
+                                        ],
                                       ),
-                                    );
-                                  },
-                                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                                    return SlideTransition(
-                                      position: Tween<Offset>(
-                                        begin: const Offset(0, 1),
-                                        end: Offset.zero,
-                                      ).animate(animation),
-                                      child: child,
-                                    );
-                                  },
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        description,
+                                        style: TextStyle(
+                                          fontSize: isLandscape ? 11 : 13,
+                                          height: 1.3,
+                                          color: textColor,
+                                        ),
+                                      ),
+                                      if (weather.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 4),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0x1A009688),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  weather,
+                                                  style: TextStyle(fontSize: isLandscape ? 8 : 10, color: textColor),
+                                                ),
+                                                if (location.isNotEmpty && 
+                                                    !location.contains('Unable') && 
+                                                    !location.contains('disabled') && 
+                                                    !location.contains('denied')) ...[
+                                                  const SizedBox(width: 4),
+                                                  Icon(Icons.location_on, size: isLandscape ? 8 : 10, color: Colors.grey.shade600),
+                                                  Text(
+                                                    location,
+                                                    style: TextStyle(fontSize: isLandscape ? 7 : 9, color: Colors.grey.shade600),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               );
                             },
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: cardColor,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isDark ? const Color.fromRGBO(0, 0, 0, 0.08) : const Color.fromRGBO(128, 128, 128, 0.08),
-                                    spreadRadius: 1,
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      _getFeelingWidget(feeling, size: 28),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              feeling,
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: textColor,
-                                              ),
-                                            ),
-                                            Text(
-                                              _formatDate(date),
-                                              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
-                                            ),
-                                          ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: Icon(Icons.edit, color: Colors.blue.shade600, size: 20),
-                                      onPressed: () => _editDiary(diary.id, feeling, description),
-                                      tooltip: AppLocalizations.translate('edit_diary'),
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                    ),
-                                    IconButton(
-                                      icon: Icon(Icons.delete, color: Colors.red.shade600, size: 20),
-                                      onPressed: () => _confirmDelete(diary.id, data),
-                                      tooltip: AppLocalizations.translate('delete_title'),
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  description,
-                                  style: TextStyle(fontSize: 13, height: 1.3, color: textColor),
-                                ),
-                                if (weather.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0x1A009688),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(weather, style: TextStyle(fontSize: 10, color: textColor)),
-                                          if (location.isNotEmpty && 
-                                              !location.contains('Unable') && 
-                                              !location.contains('disabled') && 
-                                              !location.contains('denied')) ...[
-                                            const SizedBox(width: 4),
-                                            Icon(Icons.location_on, size: 10, color: Colors.grey.shade600),
-                                            Text(location, style: TextStyle(fontSize: 9, color: Colors.grey.shade600)),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            ),
-                          );
-                        },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              floatingActionButton: FloatingActionButton(
+                onPressed: _showAddDiaryDialog,
+                backgroundColor: const Color(0xFF009688),
+                child: const Icon(Icons.add, color: Colors.white),
+                tooltip: AppLocalizations.translate('create_diary'),
+              ),
+              bottomNavigationBar: BottomNavigationBar(
+                backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+                selectedItemColor: const Color(0xFF009688),
+                unselectedItemColor: isDark ? Colors.grey[600] : Colors.grey.shade400,
+                items: [
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.home),
+                    label: AppLocalizations.translate('diary'),
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.delete_outline),
+                    label: AppLocalizations.translate('trash'),
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.person),
+                    label: AppLocalizations.translate('profile'),
+                  ),
+                ],
+                onTap: (index) {
+                  if (index == 1) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => TrashPage(
+                          onToggleTheme: widget.onToggleTheme,
+                          onLanguageChange: widget.onLanguageChange,
+                        ),
                       ),
                     );
-                  },
-                ),
+                  } else if (index == 2) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ProfilePage(
+                          onToggleTheme: widget.onToggleTheme,
+                          onLanguageChange: widget.onLanguageChange,
+                        ),
+                      ),
+                    ).then((_) => _reloadUser());
+                  }
+                },
               ),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: _showAddDiaryDialog,
-            backgroundColor: const Color(0xFF009688),
-            child: const Icon(Icons.add, color: Colors.white),
-            tooltip: AppLocalizations.translate('create_diary'),
-          ),
-          bottomNavigationBar: BottomNavigationBar(
-            backgroundColor: isDark ? Colors.grey[900] : Colors.white,
-            selectedItemColor: const Color(0xFF009688),
-            unselectedItemColor: isDark ? Colors.grey[600] : Colors.grey.shade400,
-            items: [
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.home),
-                label: AppLocalizations.translate('diary'),
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.delete_outline),
-                label: AppLocalizations.translate('trash'),
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.person),
-                label: AppLocalizations.translate('profile'),
-              ),
-            ],
-            onTap: (index) {
-              if (index == 1) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => TrashPage(
-                      onToggleTheme: widget.onToggleTheme,
-                      onLanguageChange: widget.onLanguageChange,
-                    ),
-                  ),
-                );
-              } else if (index == 2) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ProfilePage(
-                      onToggleTheme: widget.onToggleTheme,
-                      onLanguageChange: widget.onLanguageChange,
-                    ),
-                  ),
-                ).then((_) => _reloadUser());
-              }
-            },
-          ),
+            );
+          },
         );
       },
     );

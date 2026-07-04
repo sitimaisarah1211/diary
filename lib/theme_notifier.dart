@@ -1,4 +1,4 @@
 // theme_notifier.dart
 import 'package:flutter/material.dart';
 
-final ValueNotifier<bool> darkModeNotifier = ValueNotifier<bool>(true);
+final ValueNotifier<bool> darkModeNotifier = ValueNotifier<bool>(false);
