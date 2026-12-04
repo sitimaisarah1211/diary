@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
 import 'splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'localization.dart';
-import 'theme_notifier.dart'; // ✅ import notifier
+import 'theme_notifier.dart';
+import 'di/service_locator.dart';
+import 'features/auth/auth_cubit.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -20,10 +23,12 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await setupServiceLocator();
   await AppLocalizations.loadLanguage();
 
   // Muat tema dari SharedPreferences
   final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('biometric_password');
   final isDark = prefs.getBool('isDarkMode') ?? false;
   darkModeNotifier.value = isDark;
 
@@ -35,7 +40,16 @@ void main() async {
   );
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-  runApp(const MyApp());
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthCubit>(
+          create: (_) => getIt<AuthCubit>(),
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {
@@ -80,7 +94,8 @@ class _MyAppState extends State<MyApp> {
                 inputDecorationTheme: InputDecorationTheme(
                   labelStyle: const TextStyle(color: Colors.black87),
                   hintStyle: TextStyle(color: Colors.grey.shade600),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8)),
                 ),
                 elevatedButtonTheme: ElevatedButtonThemeData(
                   style: ElevatedButton.styleFrom(
@@ -107,7 +122,8 @@ class _MyAppState extends State<MyApp> {
                 inputDecorationTheme: InputDecorationTheme(
                   labelStyle: const TextStyle(color: Colors.white70),
                   hintStyle: TextStyle(color: Colors.grey.shade400),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8)),
                 ),
                 elevatedButtonTheme: ElevatedButtonThemeData(
                   style: ElevatedButton.styleFrom(

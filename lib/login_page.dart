@@ -1,358 +1,275 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:local_auth/local_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'di/service_locator.dart';
+import 'features/auth/auth_cubit.dart';
+import 'features/auth/auth_state.dart';
+import 'features/diary/diary_cubit.dart';
 import 'homepage.dart';
+import 'localization.dart';
 import 'register_page.dart';
 import 'settings_page.dart';
-import 'localization.dart';
 import 'theme_notifier.dart';
 
-class LoginPage extends StatefulWidget {
-  final VoidCallback onToggleTheme;
-  final VoidCallback onLanguageChange;
-
+class LoginPage extends StatelessWidget {
   const LoginPage({
     super.key,
     required this.onToggleTheme,
     required this.onLanguageChange,
   });
 
-  @override
-  State<LoginPage> createState() => _LoginPageState();
-}
-
-class _LoginPageState extends State<LoginPage> {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final LocalAuthentication _localAuth = LocalAuthentication();
-  final TextEditingController _emailCtrl = TextEditingController();
-  final TextEditingController _passCtrl = TextEditingController();
-  String _errorMessage = "";
-  bool _obscurePassword = true;
-
-  static const String biometricEmail = "sitimaisarahyushainey@gmail.com";
-  static const String passwordStorageKey = "biometric_password";
+  final VoidCallback onToggleTheme;
+  final VoidCallback onLanguageChange;
 
   @override
-  void initState() {
-    super.initState();
-    _emailCtrl.text = biometricEmail;
-    _loadSavedPassword();
-  }
-
-  Future<void> _loadSavedPassword() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedPass = prefs.getString(passwordStorageKey);
-    if (savedPass != null) {
-      _passCtrl.text = savedPass;
-    }
-  }
-
-  Future<void> _savePassword(String password) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(passwordStorageKey, password);
-  }
-
-  Future<void> _loginWithEmail() async {
-    try {
-      await _auth.signInWithEmailAndPassword(
-        email: _emailCtrl.text.trim(),
-        password: _passCtrl.text.trim(),
-      );
-      await _savePassword(_passCtrl.text.trim());
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => HomePage(
-            onToggleTheme: widget.onToggleTheme,
-            onLanguageChange: widget.onLanguageChange,
-            customTitle: "${_emailCtrl.text.split('@')[0]} Diary",
-          ),
-        ),
-      );
-    } catch (e) {
-      setState(() => _errorMessage = "Login failed: $e");
-    }
-  }
-
-  Future<void> _loginWithFingerprint() async {
-    try {
-      final bool didAuthenticate = await _localAuth.authenticate(
-        localizedReason:
-            'Authenticate with fingerprint to login as $biometricEmail',
-        options: const AuthenticationOptions(
-          biometricOnly: true,
-          stickyAuth: true,
-          useErrorDialogs: true,
-        ),
-      );
-      if (!mounted) return;
-      if (didAuthenticate) {
-        final prefs = await SharedPreferences.getInstance();
-        String? savedPass = prefs.getString(passwordStorageKey);
-        if (savedPass == null || savedPass.isEmpty) {
-          if (!context.mounted) return;
-          String? enteredPass = await _promptForPassword();
-          if (!context.mounted) return;
-          if (enteredPass != null && enteredPass.isNotEmpty) {
-            savedPass = enteredPass;
-            await _savePassword(savedPass);
-          } else {
-            if (!mounted) return;
-            setState(
-                () => _errorMessage = "Password required for biometric login.");
-            return;
+  Widget build(BuildContext context) {
+    return BlocListener<AuthCubit, AuthState>(
+      listener: (context, state) {
+        if (state is AuthError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.message)),
+          );
+        } else if (state is AuthSuccess && state.user != null) {
+          final message = state.message;
+          if (message != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(message)),
+            );
           }
-        }
-        try {
-          await _auth.signInWithEmailAndPassword(
-            email: biometricEmail,
-            password: savedPass,
-          );
-          if (!mounted) return;
-          Navigator.pushReplacement(
-            context,
+          Navigator.of(context).pushReplacement(
             MaterialPageRoute(
-              builder: (context) => HomePage(
-                onToggleTheme: widget.onToggleTheme,
-                onLanguageChange: widget.onLanguageChange,
-                customTitle:
-                    "${biometricEmail.split('@')[0]} ${AppLocalizations.translate('diary')}",
-              ),
-            ),
-          );
-        } catch (e) {
-          await _savePassword('');
-          setState(() => _errorMessage =
-              AppLocalizations.translate('saved_password_incorrect'));
-        }
-      }
-    } catch (e) {
-      setState(() => _errorMessage =
-          "${AppLocalizations.translate('fingerprint_login_failed')}: $e");
-    }
-  }
-
-  Future<String?> _promptForPassword() {
-    final TextEditingController passCtrl = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => ValueListenableBuilder<bool>(
-        valueListenable: darkModeNotifier,
-        builder: (ctx, isDark, _) {
-          return AlertDialog(
-            backgroundColor: isDark ? Colors.grey[850] : Colors.white,
-            title: Text(
-              AppLocalizations.translate('enter_password'),
-              style: TextStyle(color: isDark ? Colors.white : Colors.black),
-            ),
-            content: TextField(
-              controller: passCtrl,
-              obscureText: true,
-              style: TextStyle(color: isDark ? Colors.white : Colors.black),
-              decoration: InputDecoration(
-                labelText:
-                    AppLocalizations.translate('password_biometric_login'),
-                labelStyle:
-                    TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, null),
-                child: Text(
-                  AppLocalizations.translate('cancel'),
-                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              builder: (_) => BlocProvider<DiaryCubit>(
+                create: (_) => getIt<DiaryCubit>()..fetchDiaries(),
+                child: HomePage(
+                  onToggleTheme: onToggleTheme,
+                  onLanguageChange: onLanguageChange,
+                  customTitle:
+                      '${(state.user!.email ?? 'Diary').split('@').first} Diary',
                 ),
               ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, passCtrl.text.trim()),
-                child: Text(AppLocalizations.translate('save')),
-              ),
-            ],
+            ),
+          );
+        }
+      },
+      child: BlocBuilder<AuthCubit, AuthState>(
+        builder: (context, state) {
+          final isLoading = state is AuthLoading;
+          return ValueListenableBuilder<bool>(
+            valueListenable: darkModeNotifier,
+            builder: (context, isDark, _) {
+              return Scaffold(
+                backgroundColor: isDark ? Colors.black : Colors.white,
+                appBar: AppBar(
+                  title: Text(AppLocalizations.translate('login')),
+                  backgroundColor: const Color(0xFF009688),
+                  foregroundColor: Colors.white,
+                  actions: [
+                    IconButton(
+                      icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+                      onPressed: onToggleTheme,
+                      tooltip: isDark
+                          ? AppLocalizations.translate('light_mode')
+                          : AppLocalizations.translate('dark_mode'),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.translate),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => SettingsPage(
+                            onToggleTheme: onToggleTheme,
+                            onLanguageChange: onLanguageChange,
+                          ),
+                        ),
+                      ),
+                      tooltip: AppLocalizations.translate('language'),
+                    ),
+                  ],
+                ),
+                body: SafeArea(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.book,
+                              size: 72,
+                              color: Color(0xFF009688),
+                            ),
+                            const SizedBox(height: 24),
+                            _LoginForm(isLoading: isLoading),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: isLoading
+                                  ? null
+                                  : context
+                                      .read<AuthCubit>()
+                                      .loginWithBiometric,
+                              icon: const Icon(Icons.fingerprint),
+                              label: const Text('Unlock with biometrics'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 48),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: isLoading
+                                  ? null
+                                  : () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => RegisterPage(
+                                            onToggleTheme: onToggleTheme,
+                                            onLanguageChange: onLanguageChange,
+                                          ),
+                                        ),
+                                      ),
+                              child: Text(
+                                AppLocalizations.translate('no_account'),
+                              ),
+                            ),
+                            if (state is AuthError)
+                              Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Text(
+                                  state.message,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.red),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           );
         },
       ),
     );
   }
+}
+
+class _LoginForm extends StatefulWidget {
+  const _LoginForm({required this.isLoading});
+
+  final bool isLoading;
+
+  @override
+  State<_LoginForm> createState() => _LoginFormState();
+}
+
+class _LoginFormState extends State<_LoginForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _obscurePassword = ValueNotifier<bool>(true);
+  final _enableBiometricUnlock = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _obscurePassword.dispose();
+    _enableBiometricUnlock.dispose();
+    super.dispose();
+  }
+
+  void _submit(BuildContext context) {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    context.read<AuthCubit>().loginWithEmail(
+          email: _emailController.text,
+          password: _passwordController.text,
+          enableBiometricUnlock: _enableBiometricUnlock.value,
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: darkModeNotifier,
-      builder: (context, isDark, _) {
-        return Scaffold(
-          backgroundColor: isDark ? Colors.black : Colors.white,
-          appBar: AppBar(
-            title: Text(AppLocalizations.translate('login')),
-            backgroundColor: const Color(0xFF009688),
-            foregroundColor: Colors.white,
-            actions: [
-              IconButton(
-                icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-                onPressed: () {
-                  widget.onToggleTheme();
-                },
-                color: Colors.white,
-                tooltip: isDark
-                    ? AppLocalizations.translate('light_mode')
-                    : AppLocalizations.translate('dark_mode'),
-              ),
-              IconButton(
-                icon: const Icon(Icons.translate),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => SettingsPage(
-                        onToggleTheme: widget.onToggleTheme,
-                        onLanguageChange: widget.onLanguageChange,
-                      ),
-                    ),
-                  );
-                },
-                color: Colors.white,
-                tooltip: AppLocalizations.translate('language'),
-              ),
-            ],
+    return Form(
+      key: _formKey,
+      child: Column(
+        children: [
+          TextFormField(
+            controller: _emailController,
+            enabled: !widget.isLoading,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            decoration: InputDecoration(
+              labelText: AppLocalizations.translate('email'),
+              prefixIcon: const Icon(Icons.email_outlined),
+              border: const OutlineInputBorder(),
+            ),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Enter your email.'
+                : null,
           ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: const Color.fromRGBO(0, 150, 136, 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.book,
-                      size: 60, color: Color(0xFF009688)),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  AppLocalizations.translate('welcome_back'),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black,
+          const SizedBox(height: 16),
+          ValueListenableBuilder<bool>(
+            valueListenable: _obscurePassword,
+            builder: (context, obscure, _) => TextFormField(
+              controller: _passwordController,
+              enabled: !widget.isLoading,
+              obscureText: obscure,
+              autofillHints: const [AutofillHints.password],
+              decoration: InputDecoration(
+                labelText: AppLocalizations.translate('password'),
+                prefixIcon: const Icon(Icons.lock_outline),
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  onPressed: () => _obscurePassword.value = !obscure,
+                  icon: Icon(
+                    obscure ? Icons.visibility : Icons.visibility_off,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  AppLocalizations.translate('sign_in'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 30),
-                TextField(
-                  controller: _emailCtrl,
-                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.translate('email'),
-                    labelStyle: TextStyle(
-                        color: isDark ? Colors.white70 : Colors.black54),
-                    prefixIcon: Icon(Icons.email,
-                        color: isDark ? Colors.white70 : Colors.black54),
-                    border: const OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(10)),
-                    ),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _passCtrl,
-                  obscureText: _obscurePassword,
-                  style: TextStyle(color: isDark ? Colors.white : Colors.black),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.translate('password'),
-                    labelStyle: TextStyle(
-                        color: isDark ? Colors.white70 : Colors.black54),
-                    prefixIcon: Icon(Icons.lock,
-                        color: isDark ? Colors.white70 : Colors.black54),
-                    border: const OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(10)),
-                    ),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility
-                            : Icons.visibility_off,
-                        color: isDark ? Colors.white70 : Colors.black54,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _loginWithEmail,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF009688),
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: Text(
-                    AppLocalizations.translate('login'),
-                    style: const TextStyle(color: Colors.white, fontSize: 16),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  icon: Icon(Icons.fingerprint,
-                      color: isDark ? Colors.white : Colors.black),
-                  label: Text(
-                    'Login as $biometricEmail',
-                    style:
-                        TextStyle(color: isDark ? Colors.white : Colors.black),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    side: BorderSide(
-                        color: isDark ? Colors.white70 : Colors.grey.shade600),
-                  ),
-                  onPressed: _loginWithFingerprint,
-                ),
-                const SizedBox(height: 10),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => RegisterPage(
-                          onToggleTheme: widget.onToggleTheme,
-                          onLanguageChange: widget.onLanguageChange,
-                        ),
-                      ),
-                    );
-                  },
-                  child: Text(
-                    AppLocalizations.translate('no_account'),
-                    style: TextStyle(
-                        color: isDark ? Colors.white70 : Colors.black54),
-                  ),
-                ),
-                if (_errorMessage.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Text(_errorMessage,
-                        style: const TextStyle(color: Colors.red)),
-                  ),
-              ],
+              ),
+              validator: (value) => value == null || value.isEmpty
+                  ? 'Enter your password.'
+                  : null,
+              onFieldSubmitted: (_) => _submit(context),
             ),
           ),
-        );
-      },
+          const SizedBox(height: 8),
+          ValueListenableBuilder<bool>(
+            valueListenable: _enableBiometricUnlock,
+            builder: (context, enabled, _) => CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: enabled,
+              activeColor: const Color(0xFF009688),
+              title: const Text('Enable biometric unlock on this device'),
+              onChanged: widget.isLoading
+                  ? null
+                  : (value) => _enableBiometricUnlock.value = value ?? false,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: widget.isLoading ? null : () => _submit(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF009688),
+                foregroundColor: Colors.white,
+              ),
+              child: widget.isLoading
+                  ? const SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(AppLocalizations.translate('login')),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

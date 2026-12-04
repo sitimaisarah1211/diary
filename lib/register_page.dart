@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'data/repositories/auth_repository.dart';
+import 'di/service_locator.dart';
+import 'features/diary/diary_cubit.dart';
 import 'homepage.dart';
 import 'localization.dart';
 import 'theme_notifier.dart';
@@ -19,7 +22,7 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final AuthRepository _auth = getIt<AuthRepository>();
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _passCtrl = TextEditingController();
   final TextEditingController _confirmCtrl = TextEditingController();
@@ -29,31 +32,37 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _register() async {
     if (_passCtrl.text.trim() != _confirmCtrl.text.trim()) {
-      setState(() => _errorMessage = AppLocalizations.translate('passwords_do_not_match'));
+      setState(() =>
+          _errorMessage = AppLocalizations.translate('passwords_do_not_match'));
       return;
     }
     if (_passCtrl.text.trim().length < 6) {
-      setState(() => _errorMessage = AppLocalizations.translate('password_min_length'));
+      setState(() =>
+          _errorMessage = AppLocalizations.translate('password_min_length'));
       return;
     }
     try {
-      await _auth.createUserWithEmailAndPassword(
+      await _auth.createAccount(
         email: _emailCtrl.text.trim(),
-        password: _passCtrl.text.trim(),
+        password: _passCtrl.text,
       );
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => HomePage(
-            onToggleTheme: widget.onToggleTheme,
-            onLanguageChange: widget.onLanguageChange,
-            customTitle: AppLocalizations.translate('diary'),
+          builder: (context) => BlocProvider<DiaryCubit>(
+            create: (_) => getIt<DiaryCubit>()..fetchDiaries(),
+            child: HomePage(
+              onToggleTheme: widget.onToggleTheme,
+              onLanguageChange: widget.onLanguageChange,
+              customTitle: AppLocalizations.translate('diary'),
+            ),
           ),
         ),
       );
     } catch (e) {
-      setState(() => _errorMessage = "${AppLocalizations.translate('registration_failed')}: $e");
+      setState(() => _errorMessage =
+          "${AppLocalizations.translate('registration_failed')}: $e");
     }
   }
 
@@ -79,8 +88,10 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: AppLocalizations.translate('email'),
-                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-                    prefixIcon: Icon(Icons.email, color: isDark ? Colors.white70 : Colors.black54),
+                    labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.email,
+                        color: isDark ? Colors.white70 : Colors.black54),
                     border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.emailAddress,
@@ -92,15 +103,20 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: AppLocalizations.translate('password'),
-                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-                    prefixIcon: Icon(Icons.lock, color: isDark ? Colors.white70 : Colors.black54),
+                    labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.lock,
+                        color: isDark ? Colors.white70 : Colors.black54),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                        _obscurePassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                         color: isDark ? Colors.white70 : Colors.black54,
                       ),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
                 ),
@@ -111,15 +127,20 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: AppLocalizations.translate('confirm_password'),
-                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-                    prefixIcon: Icon(Icons.lock_outline, color: isDark ? Colors.white70 : Colors.black54),
+                    labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.lock_outline,
+                        color: isDark ? Colors.white70 : Colors.black54),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                        _obscureConfirmPassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                         color: isDark ? Colors.white70 : Colors.black54,
                       ),
-                      onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                      onPressed: () => setState(() =>
+                          _obscureConfirmPassword = !_obscureConfirmPassword),
                     ),
                   ),
                 ),
@@ -129,7 +150,8 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF009688),
                     minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   child: Text(
                     AppLocalizations.translate('register'),
@@ -141,13 +163,15 @@ class _RegisterPageState extends State<RegisterPage> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     AppLocalizations.translate('already_account'),
-                    style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    style: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
                   ),
                 ),
                 if (_errorMessage.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.all(8.0),
-                    child: Text(_errorMessage, style: const TextStyle(color: Colors.red)),
+                    child: Text(_errorMessage,
+                        style: const TextStyle(color: Colors.red)),
                   ),
               ],
             ),

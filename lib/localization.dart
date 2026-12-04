@@ -8,7 +8,8 @@ class AppLocalizations {
 
   static String currentLanguage = defaultLanguage;
 
-  static final ValueNotifier<String> languageNotifier = ValueNotifier(defaultLanguage);
+  static final ValueNotifier<String> languageNotifier =
+      ValueNotifier(defaultLanguage);
 
   static Future<void> loadLanguage() async {
     final prefs = await SharedPreferences.getInstance();
@@ -65,7 +66,8 @@ class AppLocalizations {
         'no_stats_data': 'No statistics data',
         'login_failed': 'Login failed',
         'password_required_biometric': 'Password required for biometric login',
-        'saved_password_incorrect': 'Saved password is incorrect. Please login with email to update.',
+        'saved_password_incorrect':
+            'Saved password is incorrect. Please login with email to update.',
         'fingerprint_login_failed': 'Fingerprint login failed',
         'passwords_do_not_match': 'Passwords do not match',
         'password_min_length': 'Password must be at least 6 characters',
@@ -79,6 +81,7 @@ class AppLocalizations {
         'edit_diary': 'Edit Diary',
         'view_entry': 'View Entry',
         'delete_title': 'Delete Entry',
+        'delete': 'Delete',
         'cancel': 'Cancel',
         'update': 'Update',
         'description': 'Description',
@@ -101,7 +104,8 @@ class AppLocalizations {
         'mood_stats': 'Mood Statistics',
         'undo': 'Undo',
         'delete_permanent': 'Permanently Delete',
-        'delete_confirm_perm': 'Are you sure you want to permanently delete this entry? This action cannot be undone.',
+        'delete_confirm_perm':
+            'Are you sure you want to permanently delete this entry? This action cannot be undone.',
         'entry_deleted_perm': 'Entry permanently deleted',
         'login_again': 'Please login again',
       },
@@ -144,8 +148,10 @@ class AppLocalizations {
         'error': 'Ralat',
         'no_stats_data': 'Tiada data statistik',
         'login_failed': 'Log masuk gagal',
-        'password_required_biometric': 'Kata laluan diperlukan untuk log masuk biometrik',
-        'saved_password_incorrect': 'Kata laluan tersimpan tidak betul. Sila log masuk dengan emel untuk mengemas kini.',
+        'password_required_biometric':
+            'Kata laluan diperlukan untuk log masuk biometrik',
+        'saved_password_incorrect':
+            'Kata laluan tersimpan tidak betul. Sila log masuk dengan emel untuk mengemas kini.',
         'fingerprint_login_failed': 'Log masuk cap jari gagal',
         'passwords_do_not_match': 'Kata laluan tidak sepadan',
         'password_min_length': 'Kata laluan mesti sekurang-kurangnya 6 aksara',
@@ -159,6 +165,7 @@ class AppLocalizations {
         'edit_diary': 'Sunting Diari',
         'view_entry': 'Lihat Entri',
         'delete_title': 'Padam Entri',
+        'delete': 'Padam',
         'cancel': 'Batal',
         'update': 'Kemas Kini',
         'description': 'Keterangan',
@@ -181,7 +188,8 @@ class AppLocalizations {
         'mood_stats': 'Statistik Perasaan',
         'undo': 'Batal Padam',
         'delete_permanent': 'Padam Kekal',
-        'delete_confirm_perm': 'Adakah anda pasti mahu memadamkan entri ini secara kekal? Tindakan ini tidak boleh dibatalkan.',
+        'delete_confirm_perm':
+            'Adakah anda pasti mahu memadamkan entri ini secara kekal? Tindakan ini tidak boleh dibatalkan.',
         'entry_deleted_perm': 'Entri dipadam kekal',
         'login_again': 'Sila log masuk semula',
       },
