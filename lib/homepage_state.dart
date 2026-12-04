@@ -81,26 +81,30 @@ class HomePageState extends State<HomePage> {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        setState(() => _location = AppLocalizations.translate('location_disabled'));
+        setState(
+            () => _location = AppLocalizations.translate('location_disabled'));
         return;
       }
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          setState(() => _location = AppLocalizations.translate('permission_denied'));
+          setState(() =>
+              _location = AppLocalizations.translate('permission_denied'));
           return;
         }
       }
       if (permission == LocationPermission.deniedForever) {
-        setState(() => _location = AppLocalizations.translate('permission_forever'));
+        setState(
+            () => _location = AppLocalizations.translate('permission_forever'));
         return;
       }
       Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.best,
       );
       setState(() {
-        _location = "${position.latitude.toStringAsFixed(2)}, ${position.longitude.toStringAsFixed(2)}";
+        _location =
+            "${position.latitude.toStringAsFixed(2)}, ${position.longitude.toStringAsFixed(2)}";
       });
     } catch (e) {
       setState(() => _location = AppLocalizations.translate('unable_location'));
@@ -117,9 +121,11 @@ class HomePageState extends State<HomePage> {
       } catch (_) {}
       String url;
       if (position != null) {
-        url = 'https://api.open-meteo.com/v1/forecast?latitude=${position.latitude}&longitude=${position.longitude}&current_weather=true';
+        url =
+            'https://api.open-meteo.com/v1/forecast?latitude=${position.latitude}&longitude=${position.longitude}&current_weather=true';
       } else {
-        url = 'https://api.open-meteo.com/v1/forecast?latitude=3.139&longitude=101.686&current_weather=true';
+        url =
+            'https://api.open-meteo.com/v1/forecast?latitude=3.139&longitude=101.686&current_weather=true';
       }
       final response = await http.get(Uri.parse(url));
       if (response.statusCode == 200) {
@@ -195,7 +201,9 @@ class HomePageState extends State<HomePage> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: isDark ? const Color.fromRGBO(0, 0, 0, 0.14) : const Color.fromRGBO(128, 128, 128, 0.12),
+                      color: isDark
+                          ? const Color.fromRGBO(0, 0, 0, 0.14)
+                          : const Color.fromRGBO(128, 128, 128, 0.12),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -223,7 +231,8 @@ class HomePageState extends State<HomePage> {
                               const SizedBox(height: 4),
                               Text(
                                 _formatDate(date),
-                                style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                                style: TextStyle(
+                                    fontSize: 13, color: Colors.grey.shade500),
                               ),
                             ],
                           ),
@@ -233,12 +242,18 @@ class HomePageState extends State<HomePage> {
                     const SizedBox(height: 16),
                     Text(
                       AppLocalizations.translate('description'),
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: textColor),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      description.isEmpty ? AppLocalizations.translate('no_entries') : description,
-                      style: TextStyle(fontSize: 15, height: 1.5, color: textColor),
+                      description.isEmpty
+                          ? AppLocalizations.translate('no_entries')
+                          : description,
+                      style: TextStyle(
+                          fontSize: 15, height: 1.5, color: textColor),
                     ),
                   ],
                 ),
@@ -258,26 +273,31 @@ class HomePageState extends State<HomePage> {
                       if (location.isNotEmpty)
                         Row(
                           children: [
-                            Icon(Icons.location_on, color: const Color(0xFF009688), size: 18),
+                            Icon(Icons.location_on,
+                                color: const Color(0xFF009688), size: 18),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 location,
-                                style: TextStyle(color: textColor, fontSize: 14),
+                                style:
+                                    TextStyle(color: textColor, fontSize: 14),
                               ),
                             ),
                           ],
                         ),
-                      if (location.isNotEmpty && weather.isNotEmpty) const SizedBox(height: 8),
+                      if (location.isNotEmpty && weather.isNotEmpty)
+                        const SizedBox(height: 8),
                       if (weather.isNotEmpty)
                         Row(
                           children: [
-                            Icon(Icons.cloud_outlined, color: const Color(0xFF009688), size: 18),
+                            Icon(Icons.cloud_outlined,
+                                color: const Color(0xFF009688), size: 18),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 weather,
-                                style: TextStyle(color: textColor, fontSize: 14),
+                                style:
+                                    TextStyle(color: textColor, fontSize: 14),
                               ),
                             ),
                           ],
@@ -376,9 +396,11 @@ class HomePageState extends State<HomePage> {
         ),
         actions: [
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade400),
+            style:
+                ElevatedButton.styleFrom(backgroundColor: Colors.red.shade400),
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(AppLocalizations.defaultLanguage == 'en' ? 'OK' : 'OK'),
+            child: const Text(
+                AppLocalizations.defaultLanguage == 'en' ? 'OK' : 'OK'),
           ),
         ],
       ),
@@ -409,7 +431,8 @@ class HomePageState extends State<HomePage> {
         ),
         actions: [
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade400),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green.shade400),
             onPressed: () => Navigator.pop(ctx),
             child: const Text('OK'),
           ),
@@ -448,7 +471,10 @@ class HomePageState extends State<HomePage> {
 
   void _deleteDiary(String id, Map<String, dynamic> data) async {
     data['deletedAt'] = FieldValue.serverTimestamp();
-    await FirebaseFirestore.instance.collection('deleted_diaries').doc(id).set(data);
+    await FirebaseFirestore.instance
+        .collection('deleted_diaries')
+        .doc(id)
+        .set(data);
     await FirebaseFirestore.instance.collection('diaries').doc(id).delete();
 
     if (mounted) {
@@ -472,34 +498,43 @@ class HomePageState extends State<HomePage> {
             backgroundColor: isDark ? Colors.grey[850] : Colors.white,
             title: Row(
               children: [
-                Icon(Icons.warning_amber_rounded, color: Colors.orange.shade600),
+                Icon(Icons.warning_amber_rounded,
+                    color: Colors.orange.shade600),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     AppLocalizations.translate('delete_title'),
-                    style: TextStyle(color: isDark ? Colors.white : Colors.black, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black,
+                        fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
             ),
             content: Text(
               AppLocalizations.translate('delete_confirm'),
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87, height: 1.5),
+              style: TextStyle(
+                  color: isDark ? Colors.white70 : Colors.black87, height: 1.5),
             ),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
                   AppLocalizations.translate('cancel'),
-                  style: TextStyle(color: isDark ? Colors.white70 : Colors.black54, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black54,
+                      fontWeight: FontWeight.w600),
                 ),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red.shade600,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
                 icon: const Icon(Icons.delete_forever, size: 18),
                 onPressed: () {
@@ -508,7 +543,8 @@ class HomePageState extends State<HomePage> {
                 },
                 label: Text(
                   AppLocalizations.translate('yes'),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -532,14 +568,18 @@ class HomePageState extends State<HomePage> {
               AppLocalizations.translate('edit_diary'),
               style: TextStyle(color: isDark ? Colors.white : Colors.black),
             ),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+                    border: Border.all(
+                        color: isDark
+                            ? Colors.grey.shade700
+                            : Colors.grey.shade300),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: DropdownButtonHideUnderline(
@@ -552,7 +592,11 @@ class HomePageState extends State<HomePage> {
                             children: [
                               _getFeelingWidget(f, size: 32),
                               const SizedBox(width: 8),
-                              Text(f, style: TextStyle(color: isDark ? Colors.white : Colors.black)),
+                              Text(f,
+                                  style: TextStyle(
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colors.black)),
                             ],
                           ),
                         );
@@ -562,7 +606,8 @@ class HomePageState extends State<HomePage> {
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         hintText: AppLocalizations.translate('feeling'),
-                        hintStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                        hintStyle: TextStyle(
+                            color: isDark ? Colors.white70 : Colors.black54),
                       ),
                     ),
                   ),
@@ -573,7 +618,8 @@ class HomePageState extends State<HomePage> {
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: AppLocalizations.translate('description'),
-                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
                     border: const OutlineInputBorder(
                       borderRadius: BorderRadius.all(Radius.circular(10)),
                     ),
@@ -594,14 +640,16 @@ class HomePageState extends State<HomePage> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF009688),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () async {
                   if (descCtrl.text.trim().isEmpty) {
                     if (!mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(AppLocalizations.translate('please_enter_description')),
+                        content: Text(AppLocalizations.translate(
+                            'please_enter_description')),
                         backgroundColor: Colors.orange,
                       ),
                     );
@@ -618,7 +666,8 @@ class HomePageState extends State<HomePage> {
                   Navigator.of(context).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(AppLocalizations.translate('entry_updated')),
+                      content:
+                          Text(AppLocalizations.translate('entry_updated')),
                       backgroundColor: Colors.green,
                       duration: const Duration(seconds: 1),
                     ),
@@ -659,7 +708,8 @@ class HomePageState extends State<HomePage> {
     } else {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.translate('speech_unavailable'))),
+        SnackBar(
+            content: Text(AppLocalizations.translate('speech_unavailable'))),
       );
     }
   }
@@ -679,11 +729,15 @@ class HomePageState extends State<HomePage> {
           .where('userId', isEqualTo: user.uid)
           .get();
       if (!mounted) return;
-      final feelings = snapshot.docs.map((doc) => doc['feeling']?.toString() ?? 'Unknown').toList();
+      final feelings = snapshot.docs
+          .map((doc) => doc['feeling']?.toString() ?? 'Unknown')
+          .toList();
       if (feelings.isEmpty) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.translate('no_stats_data')), backgroundColor: Colors.grey),
+          SnackBar(
+              content: Text(AppLocalizations.translate('no_stats_data')),
+              backgroundColor: Colors.grey),
         );
         return;
       }
@@ -707,12 +761,15 @@ class HomePageState extends State<HomePage> {
                 width: double.maxFinite,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  children: counts.entries.map((e) => 
-                    ListTile(
-                      leading: _getFeelingWidget(e.key, size: 30),
-                      title: Text('${e.key}: ${e.value}', style: TextStyle(color: isDark ? Colors.white : Colors.black)),
-                    )
-                  ).toList(),
+                  children: counts.entries
+                      .map((e) => ListTile(
+                            leading: _getFeelingWidget(e.key, size: 30),
+                            title: Text('${e.key}: ${e.value}',
+                                style: TextStyle(
+                                    color:
+                                        isDark ? Colors.white : Colors.black)),
+                          ))
+                      .toList(),
                 ),
               ),
               actions: [
@@ -720,7 +777,8 @@ class HomePageState extends State<HomePage> {
                   onPressed: () => Navigator.pop(_),
                   child: Text(
                     AppLocalizations.translate('ok'),
-                    style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                    style:
+                        TextStyle(color: isDark ? Colors.white : Colors.black),
                   ),
                 ),
               ],
@@ -731,7 +789,9 @@ class HomePageState extends State<HomePage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${AppLocalizations.translate('error')}: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('${AppLocalizations.translate('error')}: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -759,11 +819,13 @@ class HomePageState extends State<HomePage> {
                     }
                   },
                 );
+                if (!mounted || !context.mounted) return;
                 if (available) {
                   setDialogState(() => isListeningDialog = true);
                   speechDialog.listen(
                     onResult: (result) {
-                      setDialogState(() => descController.text = result.recognizedWords);
+                      setDialogState(
+                          () => descController.text = result.recognizedWords);
                     },
                     listenOptions: stt.SpeechListenOptions(
                       listenMode: stt.ListenMode.dictation,
@@ -772,7 +834,9 @@ class HomePageState extends State<HomePage> {
                   );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(AppLocalizations.translate('speech_unavailable'))),
+                    SnackBar(
+                        content: Text(
+                            AppLocalizations.translate('speech_unavailable'))),
                   );
                 }
               }
@@ -802,12 +866,15 @@ class HomePageState extends State<HomePage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
-                        border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+                        border: Border.all(
+                            color: isDark
+                                ? Colors.grey.shade700
+                                : Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButtonFormField<String>(
-                          value: selectedFeeling,
+                          initialValue: selectedFeeling,
                           items: _feelings.map((f) {
                             return DropdownMenuItem(
                               value: f,
@@ -815,17 +882,25 @@ class HomePageState extends State<HomePage> {
                                 children: [
                                   _getFeelingWidget(f, size: 32),
                                   const SizedBox(width: 8),
-                                  Text(f, style: TextStyle(color: isDark ? Colors.white : Colors.black)),
+                                  Text(f,
+                                      style: TextStyle(
+                                          color: isDark
+                                              ? Colors.white
+                                              : Colors.black)),
                                 ],
                               ),
                             );
                           }).toList(),
-                          onChanged: (val) => setDialogState(() => selectedFeeling = val!),
-                          dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+                          onChanged: (val) =>
+                              setDialogState(() => selectedFeeling = val!),
+                          dropdownColor:
+                              isDark ? Colors.grey[900] : Colors.white,
                           decoration: InputDecoration(
                             border: InputBorder.none,
                             hintText: AppLocalizations.translate('how_feeling'),
-                            hintStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                            hintStyle: TextStyle(
+                                color:
+                                    isDark ? Colors.white70 : Colors.black54),
                           ),
                         ),
                       ),
@@ -837,7 +912,10 @@ class HomePageState extends State<HomePage> {
                     const SizedBox(height: 12),
                     Container(
                       decoration: BoxDecoration(
-                        border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+                        border: Border.all(
+                            color: isDark
+                                ? Colors.grey.shade700
+                                : Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
@@ -845,12 +923,18 @@ class HomePageState extends State<HomePage> {
                           Expanded(
                             child: TextField(
                               controller: descController,
-                              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                              style: TextStyle(
+                                  color: isDark ? Colors.white : Colors.black),
                               decoration: InputDecoration(
                                 border: InputBorder.none,
-                                hintText: AppLocalizations.translate('whats_mind'),
-                                hintStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                hintText:
+                                    AppLocalizations.translate('whats_mind'),
+                                hintStyle: TextStyle(
+                                    color: isDark
+                                        ? Colors.white70
+                                        : Colors.black54),
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 10),
                               ),
                               maxLines: null,
                               minLines: 3,
@@ -859,9 +943,13 @@ class HomePageState extends State<HomePage> {
                           IconButton(
                             icon: Icon(
                               isListeningDialog ? Icons.stop : Icons.mic,
-                              color: isListeningDialog ? Colors.red : const Color(0xFF009688),
+                              color: isListeningDialog
+                                  ? Colors.red
+                                  : const Color(0xFF009688),
                             ),
-                            onPressed: isListeningDialog ? stopListening : startListening,
+                            onPressed: isListeningDialog
+                                ? stopListening
+                                : startListening,
                             tooltip: isListeningDialog ? "Stop" : "Voice input",
                           ),
                         ],
@@ -874,7 +962,8 @@ class HomePageState extends State<HomePage> {
                     onPressed: closeDialog,
                     child: Text(
                       AppLocalizations.translate('cancel'),
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                      style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black),
                     ),
                   ),
                   ElevatedButton(
@@ -883,7 +972,8 @@ class HomePageState extends State<HomePage> {
                       if (desc.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(AppLocalizations.translate('please_enter_description')),
+                            content: Text(AppLocalizations.translate(
+                                'please_enter_description')),
                             backgroundColor: Colors.orange,
                           ),
                         );
@@ -895,7 +985,8 @@ class HomePageState extends State<HomePage> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF009688),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     child: Text(
                       AppLocalizations.translate('save_diary'),
@@ -938,13 +1029,15 @@ class HomePageState extends State<HomePage> {
                     ),
                     Text(
                       AppLocalizations.translate('app_title'),
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 14),
                     ),
                   ],
                 ),
               ),
               ListTile(
-                leading: Icon(Icons.person, color: isDark ? Colors.white : Colors.black),
+                leading: Icon(Icons.person,
+                    color: isDark ? Colors.white : Colors.black),
                 title: Text(
                   AppLocalizations.translate('profile'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
@@ -963,7 +1056,8 @@ class HomePageState extends State<HomePage> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.settings, color: isDark ? Colors.white : Colors.black),
+                leading: Icon(Icons.settings,
+                    color: isDark ? Colors.white : Colors.black),
                 title: Text(
                   AppLocalizations.translate('settings'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
@@ -982,7 +1076,8 @@ class HomePageState extends State<HomePage> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.delete_outline, color: isDark ? Colors.white : Colors.black),
+                leading: Icon(Icons.delete_outline,
+                    color: isDark ? Colors.white : Colors.black),
                 title: Text(
                   AppLocalizations.translate('trash'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
@@ -1001,7 +1096,8 @@ class HomePageState extends State<HomePage> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.bar_chart, color: isDark ? Colors.white : Colors.black),
+                leading: Icon(Icons.bar_chart,
+                    color: isDark ? Colors.white : Colors.black),
                 title: Text(
                   AppLocalizations.translate('mood_stats'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
@@ -1012,7 +1108,8 @@ class HomePageState extends State<HomePage> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.search, color: isDark ? Colors.white : Colors.black),
+                leading: Icon(Icons.search,
+                    color: isDark ? Colors.white : Colors.black),
                 title: Text(
                   AppLocalizations.translate('search_diary'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
@@ -1029,7 +1126,8 @@ class HomePageState extends State<HomePage> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.logout, color: isDark ? Colors.white : Colors.black),
+                leading: Icon(Icons.logout,
+                    color: isDark ? Colors.white : Colors.black),
                 title: Text(
                   AppLocalizations.translate('logout'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
@@ -1040,9 +1138,12 @@ class HomePageState extends State<HomePage> {
                 },
               ),
               ListTile(
-                leading: Icon(isDark ? Icons.light_mode : Icons.dark_mode, color: isDark ? Colors.white : Colors.black),
+                leading: Icon(isDark ? Icons.light_mode : Icons.dark_mode,
+                    color: isDark ? Colors.white : Colors.black),
                 title: Text(
-                  isDark ? AppLocalizations.translate('light_mode') : AppLocalizations.translate('dark_mode'),
+                  isDark
+                      ? AppLocalizations.translate('light_mode')
+                      : AppLocalizations.translate('dark_mode'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                 ),
                 onTap: () {
@@ -1058,7 +1159,8 @@ class HomePageState extends State<HomePage> {
   }
 
   // -------------------- Format Date --------------------
-  String _formatDate(DateTime date) => DateFormat('dd MMM yyyy, HH:mm').format(date);
+  String _formatDate(DateTime date) =>
+      DateFormat('dd MMM yyyy, HH:mm').format(date);
 
   // -------------------- Build --------------------
   @override
@@ -1075,7 +1177,8 @@ class HomePageState extends State<HomePage> {
         final cardColor = isDark ? Colors.grey[850]! : Colors.white;
         final textColor = isDark ? Colors.white : Colors.black;
         final hintColor = isDark ? Colors.grey[400]! : Colors.grey[600]!;
-        final dividerColor = isDark ? Colors.grey.shade800 : Colors.grey.shade200;
+        final dividerColor =
+            isDark ? Colors.grey.shade800 : Colors.grey.shade200;
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -1109,7 +1212,8 @@ class HomePageState extends State<HomePage> {
                           ),
                         ),
                         style: const TextStyle(color: Colors.white),
-                        onChanged: (value) => setState(() => _searchQuery = value),
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value),
                       )
                     : Row(
                         children: [
@@ -1136,7 +1240,8 @@ class HomePageState extends State<HomePage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(_weatherIcon, style: const TextStyle(fontSize: 16)),
+                          Text(_weatherIcon,
+                              style: const TextStyle(fontSize: 16)),
                           const SizedBox(width: 2),
                           Text(
                             _temperature,
@@ -1189,7 +1294,9 @@ class HomePageState extends State<HomePage> {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: isDark ? const Color.fromRGBO(0, 0, 0, 0.1) : const Color.fromRGBO(128, 128, 128, 0.1),
+                          color: isDark
+                              ? const Color.fromRGBO(0, 0, 0, 0.1)
+                              : const Color.fromRGBO(128, 128, 128, 0.1),
                           spreadRadius: 2,
                           blurRadius: 10,
                           offset: const Offset(0, 2),
@@ -1225,25 +1332,35 @@ class HomePageState extends State<HomePage> {
                                     children: [
                                       _getFeelingWidget(f, size: 24),
                                       const SizedBox(width: 6),
-                                      Text(f, style: TextStyle(color: textColor, fontSize: isLandscape ? 12 : 14)),
+                                      Text(f,
+                                          style: TextStyle(
+                                              color: textColor,
+                                              fontSize: isLandscape ? 12 : 14)),
                                     ],
                                   ),
                                 );
                               }).toList(),
-                              onChanged: (val) => setState(() => _selectedFeeling = val!),
-                              dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+                              onChanged: (val) =>
+                                  setState(() => _selectedFeeling = val!),
+                              dropdownColor:
+                                  isDark ? Colors.grey[900] : Colors.white,
                               decoration: InputDecoration(
                                 border: InputBorder.none,
-                                hintText: AppLocalizations.translate('how_feeling'),
-                                hintStyle: TextStyle(color: hintColor, fontSize: isLandscape ? 12 : 14),
-                                contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                                hintText:
+                                    AppLocalizations.translate('how_feeling'),
+                                hintStyle: TextStyle(
+                                    color: hintColor,
+                                    fontSize: isLandscape ? 12 : 14),
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 6),
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 6),
                         Center(
-                          child: _getFeelingWidget(_selectedFeeling, size: isLandscape ? 40 : 60),
+                          child: _getFeelingWidget(_selectedFeeling,
+                              size: isLandscape ? 40 : 60),
                         ),
                         const SizedBox(height: 4),
                         Container(
@@ -1258,22 +1375,32 @@ class HomePageState extends State<HomePage> {
                                   controller: _descCtrl,
                                   decoration: InputDecoration(
                                     border: InputBorder.none,
-                                    hintText: AppLocalizations.translate('whats_mind'),
-                                    hintStyle: TextStyle(color: hintColor, fontSize: isLandscape ? 12 : 14),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    hintText: AppLocalizations.translate(
+                                        'whats_mind'),
+                                    hintStyle: TextStyle(
+                                        color: hintColor,
+                                        fontSize: isLandscape ? 12 : 14),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 8),
                                   ),
                                   maxLines: null,
                                   minLines: isLandscape ? 1 : 2,
-                                  style: TextStyle(fontSize: isLandscape ? 12 : 14, color: textColor),
+                                  style: TextStyle(
+                                      fontSize: isLandscape ? 12 : 14,
+                                      color: textColor),
                                 ),
                               ),
                               IconButton(
                                 icon: Icon(
                                   _isListening ? Icons.stop : Icons.mic,
-                                  color: _isListening ? Colors.red : const Color(0xFF009688),
+                                  color: _isListening
+                                      ? Colors.red
+                                      : const Color(0xFF009688),
                                   size: isLandscape ? 20 : 24,
                                 ),
-                                onPressed: _isListening ? _stopVoiceSearch : _startVoiceSearch,
+                                onPressed: _isListening
+                                    ? _stopVoiceSearch
+                                    : _startVoiceSearch,
                                 tooltip: _isListening ? "Stop" : "Voice input",
                                 padding: const EdgeInsets.all(6),
                               ),
@@ -1284,11 +1411,14 @@ class HomePageState extends State<HomePage> {
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
-                            onPressed: () => _saveDiary(_selectedFeeling, _descCtrl.text),
+                            onPressed: () =>
+                                _saveDiary(_selectedFeeling, _descCtrl.text),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF009688),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              padding: EdgeInsets.symmetric(vertical: isLandscape ? 10 : 14),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8)),
+                              padding: EdgeInsets.symmetric(
+                                  vertical: isLandscape ? 10 : 14),
                               elevation: 2,
                             ),
                             child: Text(
@@ -1314,9 +1444,11 @@ class HomePageState extends State<HomePage> {
                           .orderBy("createdAt", descending: true)
                           .snapshots(),
                       builder: (ctx, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Center(
-                            child: CircularProgressIndicator(color: Color(0xFF009688)),
+                            child: CircularProgressIndicator(
+                                color: Color(0xFF009688)),
                           );
                         }
                         if (snapshot.hasError) {
@@ -1324,7 +1456,8 @@ class HomePageState extends State<HomePage> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
+                                Icon(Icons.error_outline,
+                                    size: 60, color: Colors.red.shade300),
                                 const SizedBox(height: 16),
                                 Text(
                                   AppLocalizations.translate('error_loading'),
@@ -1343,12 +1476,14 @@ class HomePageState extends State<HomePage> {
                                 const SizedBox(height: 16),
                                 Text(
                                   AppLocalizations.translate('no_entries'),
-                                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                                  style: TextStyle(
+                                      fontSize: 16, color: Colors.grey),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
                                   AppLocalizations.translate('start_writing'),
-                                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                                  style: TextStyle(
+                                      fontSize: 14, color: Colors.grey),
                                 ),
                               ],
                             ),
@@ -1360,28 +1495,37 @@ class HomePageState extends State<HomePage> {
                             ? docs
                             : docs.where((doc) {
                                 final data = doc.data() as Map<String, dynamic>;
-                                final desc = data['description']?.toString() ?? '';
-                                final feeling = data['feeling']?.toString() ?? '';
-                                return desc.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                                    feeling.toLowerCase().contains(_searchQuery.toLowerCase());
+                                final desc =
+                                    data['description']?.toString() ?? '';
+                                final feeling =
+                                    data['feeling']?.toString() ?? '';
+                                return desc
+                                        .toLowerCase()
+                                        .contains(_searchQuery.toLowerCase()) ||
+                                    feeling
+                                        .toLowerCase()
+                                        .contains(_searchQuery.toLowerCase());
                               }).toList();
 
                         if (filteredDocs.isEmpty) {
                           return Center(
                             child: Text(
                               AppLocalizations.translate('no_match'),
-                              style: TextStyle(fontSize: 16, color: Colors.grey),
+                              style:
+                                  TextStyle(fontSize: 16, color: Colors.grey),
                             ),
                           );
                         }
 
                         return RefreshIndicator(
                           onRefresh: () async {
-                            await Future.delayed(const Duration(milliseconds: 300));
+                            await Future.delayed(
+                                const Duration(milliseconds: 300));
                             setState(() {});
                           },
                           color: const Color(0xFF009688),
-                          backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+                          backgroundColor:
+                              isDark ? Colors.grey[900] : Colors.white,
                           strokeWidth: 2.5,
                           child: ListView.builder(
                             padding: EdgeInsets.all(isLandscape ? 6 : 10),
@@ -1389,11 +1533,16 @@ class HomePageState extends State<HomePage> {
                             itemBuilder: (ctx, i) {
                               final diary = filteredDocs[i];
                               final data = diary.data() as Map<String, dynamic>;
-                              final feeling = data['feeling']?.toString() ?? "Happy";
-                              final description = data['description']?.toString() ?? "";
+                              final feeling =
+                                  data['feeling']?.toString() ?? "Happy";
+                              final description =
+                                  data['description']?.toString() ?? "";
                               final timestamp = data['createdAt'] as Timestamp?;
-                              final date = timestamp != null ? timestamp.toDate() : DateTime.now();
-                              final location = data['location']?.toString() ?? "";
+                              final date = timestamp != null
+                                  ? timestamp.toDate()
+                                  : DateTime.now();
+                              final location =
+                                  data['location']?.toString() ?? "";
                               final weather = data['weather']?.toString() ?? "";
 
                               return GestureDetector(
@@ -1401,7 +1550,8 @@ class HomePageState extends State<HomePage> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => _buildEntryDetailPage(
+                                      builder: (context) =>
+                                          _buildEntryDetailPage(
                                         feeling: feeling,
                                         description: description,
                                         date: date,
@@ -1416,13 +1566,18 @@ class HomePageState extends State<HomePage> {
                                 },
                                 child: Container(
                                   margin: const EdgeInsets.only(bottom: 6),
-                                  padding: EdgeInsets.all(isLandscape ? 10 : 14),
+                                  padding:
+                                      EdgeInsets.all(isLandscape ? 10 : 14),
                                   decoration: BoxDecoration(
                                     color: cardColor,
                                     borderRadius: BorderRadius.circular(12),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: isDark ? const Color.fromRGBO(0, 0, 0, 0.08) : const Color.fromRGBO(128, 128, 128, 0.08),
+                                        color: isDark
+                                            ? const Color.fromRGBO(
+                                                0, 0, 0, 0.08)
+                                            : const Color.fromRGBO(
+                                                128, 128, 128, 0.08),
                                         spreadRadius: 1,
                                         blurRadius: 6,
                                         offset: const Offset(0, 2),
@@ -1430,42 +1585,58 @@ class HomePageState extends State<HomePage> {
                                     ],
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
-                                          _getFeelingWidget(feeling, size: isLandscape ? 20 : 28),
+                                          _getFeelingWidget(feeling,
+                                              size: isLandscape ? 20 : 28),
                                           const SizedBox(width: 6),
                                           Expanded(
                                             child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Text(
                                                   feeling,
                                                   style: TextStyle(
                                                     fontWeight: FontWeight.bold,
-                                                    fontSize: isLandscape ? 12 : 15,
+                                                    fontSize:
+                                                        isLandscape ? 12 : 15,
                                                     color: textColor,
                                                   ),
                                                 ),
                                                 Text(
                                                   _formatDate(date),
-                                                  style: TextStyle(fontSize: isLandscape ? 8 : 10, color: Colors.grey.shade500),
+                                                  style: TextStyle(
+                                                      fontSize:
+                                                          isLandscape ? 8 : 10,
+                                                      color:
+                                                          Colors.grey.shade500),
                                                 ),
                                               ],
                                             ),
                                           ),
                                           IconButton(
-                                            icon: Icon(Icons.edit, color: Colors.blue.shade600, size: isLandscape ? 16 : 20),
-                                            onPressed: () => _editDiary(diary.id, feeling, description),
-                                            tooltip: AppLocalizations.translate('edit_diary'),
+                                            icon: Icon(Icons.edit,
+                                                color: Colors.blue.shade600,
+                                                size: isLandscape ? 16 : 20),
+                                            onPressed: () => _editDiary(
+                                                diary.id, feeling, description),
+                                            tooltip: AppLocalizations.translate(
+                                                'edit_diary'),
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(),
                                           ),
                                           IconButton(
-                                            icon: Icon(Icons.delete, color: Colors.red.shade600, size: isLandscape ? 16 : 20),
-                                            onPressed: () => _confirmDelete(diary.id, data),
-                                            tooltip: AppLocalizations.translate('delete_title'),
+                                            icon: Icon(Icons.delete,
+                                                color: Colors.red.shade600,
+                                                size: isLandscape ? 16 : 20),
+                                            onPressed: () =>
+                                                _confirmDelete(diary.id, data),
+                                            tooltip: AppLocalizations.translate(
+                                                'delete_title'),
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(),
                                           ),
@@ -1482,29 +1653,46 @@ class HomePageState extends State<HomePage> {
                                       ),
                                       if (weather.isNotEmpty)
                                         Padding(
-                                          padding: const EdgeInsets.only(top: 4),
+                                          padding:
+                                              const EdgeInsets.only(top: 4),
                                           child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 4, vertical: 2),
                                             decoration: BoxDecoration(
                                               color: const Color(0x1A009688),
-                                              borderRadius: BorderRadius.circular(6),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Text(
                                                   weather,
-                                                  style: TextStyle(fontSize: isLandscape ? 8 : 10, color: textColor),
+                                                  style: TextStyle(
+                                                      fontSize:
+                                                          isLandscape ? 8 : 10,
+                                                      color: textColor),
                                                 ),
-                                                if (location.isNotEmpty && 
-                                                    !location.contains('Unable') && 
-                                                    !location.contains('disabled') && 
-                                                    !location.contains('denied')) ...[
+                                                if (location.isNotEmpty &&
+                                                    !location
+                                                        .contains('Unable') &&
+                                                    !location
+                                                        .contains('disabled') &&
+                                                    !location.contains(
+                                                        'denied')) ...[
                                                   const SizedBox(width: 4),
-                                                  Icon(Icons.location_on, size: isLandscape ? 8 : 10, color: Colors.grey.shade600),
+                                                  Icon(Icons.location_on,
+                                                      size:
+                                                          isLandscape ? 8 : 10,
+                                                      color:
+                                                          Colors.grey.shade600),
                                                   Text(
                                                     location,
-                                                    style: TextStyle(fontSize: isLandscape ? 7 : 9, color: Colors.grey.shade600),
+                                                    style: TextStyle(
+                                                        fontSize:
+                                                            isLandscape ? 7 : 9,
+                                                        color: Colors
+                                                            .grey.shade600),
                                                   ),
                                                 ],
                                               ],
@@ -1526,13 +1714,14 @@ class HomePageState extends State<HomePage> {
               floatingActionButton: FloatingActionButton(
                 onPressed: _showAddDiaryDialog,
                 backgroundColor: const Color(0xFF009688),
-                child: const Icon(Icons.add, color: Colors.white),
                 tooltip: AppLocalizations.translate('create_diary'),
+                child: const Icon(Icons.add, color: Colors.white),
               ),
               bottomNavigationBar: BottomNavigationBar(
                 backgroundColor: isDark ? Colors.grey[900] : Colors.white,
                 selectedItemColor: const Color(0xFF009688),
-                unselectedItemColor: isDark ? Colors.grey[600] : Colors.grey.shade400,
+                unselectedItemColor:
+                    isDark ? Colors.grey[600] : Colors.grey.shade400,
                 items: [
                   BottomNavigationBarItem(
                     icon: const Icon(Icons.home),

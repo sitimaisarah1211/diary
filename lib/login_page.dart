@@ -79,7 +79,8 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _loginWithFingerprint() async {
     try {
       final bool didAuthenticate = await _localAuth.authenticate(
-        localizedReason: 'Authenticate with fingerprint to login as $biometricEmail',
+        localizedReason:
+            'Authenticate with fingerprint to login as $biometricEmail',
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
@@ -91,15 +92,16 @@ class _LoginPageState extends State<LoginPage> {
         final prefs = await SharedPreferences.getInstance();
         String? savedPass = prefs.getString(passwordStorageKey);
         if (savedPass == null || savedPass.isEmpty) {
-          if (!mounted) return;
-          final promptContext = context;
-          String? enteredPass = await _promptForPassword(promptContext);
+          if (!context.mounted) return;
+          String? enteredPass = await _promptForPassword();
+          if (!context.mounted) return;
           if (enteredPass != null && enteredPass.isNotEmpty) {
             savedPass = enteredPass;
             await _savePassword(savedPass);
           } else {
             if (!mounted) return;
-            setState(() => _errorMessage = "Password required for biometric login.");
+            setState(
+                () => _errorMessage = "Password required for biometric login.");
             return;
           }
         }
@@ -115,21 +117,24 @@ class _LoginPageState extends State<LoginPage> {
               builder: (context) => HomePage(
                 onToggleTheme: widget.onToggleTheme,
                 onLanguageChange: widget.onLanguageChange,
-                customTitle: "${biometricEmail.split('@')[0]} ${AppLocalizations.translate('diary')}",
+                customTitle:
+                    "${biometricEmail.split('@')[0]} ${AppLocalizations.translate('diary')}",
               ),
             ),
           );
         } catch (e) {
           await _savePassword('');
-          setState(() => _errorMessage = AppLocalizations.translate('saved_password_incorrect'));
+          setState(() => _errorMessage =
+              AppLocalizations.translate('saved_password_incorrect'));
         }
       }
     } catch (e) {
-      setState(() => _errorMessage = "${AppLocalizations.translate('fingerprint_login_failed')}: $e");
+      setState(() => _errorMessage =
+          "${AppLocalizations.translate('fingerprint_login_failed')}: $e");
     }
   }
 
-  Future<String?> _promptForPassword(BuildContext context) {
+  Future<String?> _promptForPassword() {
     final TextEditingController passCtrl = TextEditingController();
     return showDialog<String>(
       context: context,
@@ -147,8 +152,10 @@ class _LoginPageState extends State<LoginPage> {
               obscureText: true,
               style: TextStyle(color: isDark ? Colors.white : Colors.black),
               decoration: InputDecoration(
-                labelText: AppLocalizations.translate('password_biometric_login'),
-                labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                labelText:
+                    AppLocalizations.translate('password_biometric_login'),
+                labelStyle:
+                    TextStyle(color: isDark ? Colors.white70 : Colors.black54),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -189,7 +196,9 @@ class _LoginPageState extends State<LoginPage> {
                   widget.onToggleTheme();
                 },
                 color: Colors.white,
-                tooltip: isDark ? AppLocalizations.translate('light_mode') : AppLocalizations.translate('dark_mode'),
+                tooltip: isDark
+                    ? AppLocalizations.translate('light_mode')
+                    : AppLocalizations.translate('dark_mode'),
               ),
               IconButton(
                 icon: const Icon(Icons.translate),
@@ -220,7 +229,8 @@ class _LoginPageState extends State<LoginPage> {
                     color: const Color.fromRGBO(0, 150, 136, 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.book, size: 60, color: Color(0xFF009688)),
+                  child: const Icon(Icons.book,
+                      size: 60, color: Color(0xFF009688)),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -245,8 +255,10 @@ class _LoginPageState extends State<LoginPage> {
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: AppLocalizations.translate('email'),
-                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-                    prefixIcon: Icon(Icons.email, color: isDark ? Colors.white70 : Colors.black54),
+                    labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.email,
+                        color: isDark ? Colors.white70 : Colors.black54),
                     border: const OutlineInputBorder(
                       borderRadius: BorderRadius.all(Radius.circular(10)),
                     ),
@@ -260,17 +272,22 @@ class _LoginPageState extends State<LoginPage> {
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: AppLocalizations.translate('password'),
-                    labelStyle: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-                    prefixIcon: Icon(Icons.lock, color: isDark ? Colors.white70 : Colors.black54),
+                    labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
+                    prefixIcon: Icon(Icons.lock,
+                        color: isDark ? Colors.white70 : Colors.black54),
                     border: const OutlineInputBorder(
                       borderRadius: BorderRadius.all(Radius.circular(10)),
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                        _obscurePassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                         color: isDark ? Colors.white70 : Colors.black54,
                       ),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
                 ),
@@ -280,7 +297,8 @@ class _LoginPageState extends State<LoginPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF009688),
                     minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   child: Text(
                     AppLocalizations.translate('login'),
@@ -289,15 +307,19 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
-                  icon: Icon(Icons.fingerprint, color: isDark ? Colors.white : Colors.black),
+                  icon: Icon(Icons.fingerprint,
+                      color: isDark ? Colors.white : Colors.black),
                   label: Text(
                     'Login as $biometricEmail',
-                    style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                    style:
+                        TextStyle(color: isDark ? Colors.white : Colors.black),
                   ),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    side: BorderSide(color: isDark ? Colors.white70 : Colors.grey.shade600),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                    side: BorderSide(
+                        color: isDark ? Colors.white70 : Colors.grey.shade600),
                   ),
                   onPressed: _loginWithFingerprint,
                 ),
@@ -316,13 +338,15 @@ class _LoginPageState extends State<LoginPage> {
                   },
                   child: Text(
                     AppLocalizations.translate('no_account'),
-                    style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
+                    style: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54),
                   ),
                 ),
                 if (_errorMessage.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.all(8.0),
-                    child: Text(_errorMessage, style: const TextStyle(color: Colors.red)),
+                    child: Text(_errorMessage,
+                        style: const TextStyle(color: Colors.red)),
                   ),
               ],
             ),
