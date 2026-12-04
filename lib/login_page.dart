@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'app_colors.dart';
 import 'di/service_locator.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_state.dart';
@@ -68,7 +69,7 @@ class LoginPage extends StatelessWidget {
                 backgroundColor: isDark ? Colors.black : Colors.white,
                 appBar: AppBar(
                   title: Text(AppLocalizations.translate('login')),
-                  backgroundColor: const Color(0xFF009688),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   actions: [
                     IconButton(
@@ -105,7 +106,7 @@ class LoginPage extends StatelessWidget {
                             const Icon(
                               Icons.book,
                               size: 72,
-                              color: Color(0xFF009688),
+                              color: AppColors.primary,
                             ),
                             const SizedBox(height: 24),
                             _LoginForm(isLoading: isLoading),
@@ -276,7 +277,7 @@ class _LoginFormState extends State<_LoginForm> {
             builder: (context, enabled, _) => CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: enabled,
-              activeColor: const Color(0xFF009688),
+              activeColor: AppColors.primary,
               title: const Text('Enable biometric unlock on this device'),
               onChanged: isLoading
                   ? null
@@ -298,7 +299,7 @@ class _LoginFormState extends State<_LoginForm> {
             child: ElevatedButton(
               onPressed: isLoading ? null : () => _submit(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF009688),
+                backgroundColor: AppColors.accent,
                 foregroundColor: Colors.white,
               ),
               child: isLoading

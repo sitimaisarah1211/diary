@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'app_colors.dart';
 import 'data/repositories/auth_repository.dart';
 import 'di/service_locator.dart';
 import 'features/calendar/calendar_cubit.dart';
@@ -82,7 +83,7 @@ class _RegisterPageState extends State<RegisterPage> {
           backgroundColor: isDark ? Colors.black : Colors.white,
           appBar: AppBar(
             title: Text(AppLocalizations.translate('register')),
-            backgroundColor: const Color(0xFF009688),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
           ),
           body: Padding(
@@ -155,7 +156,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ElevatedButton(
                   onPressed: _register,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF009688),
+                    backgroundColor: AppColors.accent,
                     minimumSize: const Size(double.infinity, 50),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),

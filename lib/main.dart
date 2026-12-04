@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
 import 'firebase_options.dart';
 import 'splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,11 +80,15 @@ class _MyAppState extends State<MyApp> {
               themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
               theme: ThemeData(
                 useMaterial3: true,
-                primarySwatch: Colors.teal,
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: AppColors.primary,
+                  secondary: AppColors.accent,
+                  brightness: Brightness.light,
+                ),
                 brightness: Brightness.light,
                 scaffoldBackgroundColor: Colors.white,
                 appBarTheme: const AppBarTheme(
-                  backgroundColor: Color(0xFF009688),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                 ),
                 textTheme: GoogleFonts.poppinsTextTheme().apply(
@@ -98,18 +103,22 @@ class _MyAppState extends State<MyApp> {
                 ),
                 elevatedButtonTheme: ElevatedButtonThemeData(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF009688),
+                    backgroundColor: AppColors.accent,
                     foregroundColor: Colors.white,
                   ),
                 ),
               ),
               darkTheme: ThemeData(
                 useMaterial3: true,
-                primarySwatch: Colors.teal,
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: AppColors.primary,
+                  secondary: AppColors.accent,
+                  brightness: Brightness.dark,
+                ),
                 brightness: Brightness.dark,
                 scaffoldBackgroundColor: Colors.black,
                 appBarTheme: const AppBarTheme(
-                  backgroundColor: Color(0xFF009688),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                 ),
                 textTheme: GoogleFonts.poppinsTextTheme().apply(
@@ -124,7 +133,7 @@ class _MyAppState extends State<MyApp> {
                 ),
                 elevatedButtonTheme: ElevatedButtonThemeData(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF009688),
+                    backgroundColor: AppColors.accent,
                     foregroundColor: Colors.white,
                   ),
                 ),

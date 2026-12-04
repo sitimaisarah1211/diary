@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../../app_colors.dart';
 import '../../features/auth/auth_cubit.dart';
 import '../../localization.dart';
 import '../../models/event_model.dart';
@@ -74,7 +75,7 @@ class _CalendarPageState extends State<CalendarPage> {
             backgroundColor: isDark ? Colors.black : Colors.white,
             appBar: AppBar(
               title: Text(AppLocalizations.translate('calendar')),
-              backgroundColor: const Color(0xFF009688),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               actions: [
                 IconButton(
@@ -94,7 +95,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     children: [
                       if (state is CalendarLoading)
                         const LinearProgressIndicator(
-                          color: Color(0xFF009688),
+                          color: AppColors.primary,
                         ),
                       Expanded(
                         child: ListView(
@@ -170,12 +171,12 @@ class _CalendarPageState extends State<CalendarPage> {
                                   calendarStyle: CalendarStyle(
                                     outsideDaysVisible: false,
                                     todayDecoration: BoxDecoration(
-                                      color: const Color(0xFF009688)
+                                      color: AppColors.primary
                                           .withValues(alpha: 0.35),
                                       shape: BoxShape.circle,
                                     ),
                                     selectedDecoration: const BoxDecoration(
-                                      color: Color(0xFF009688),
+                                      color: AppColors.primary,
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -223,7 +224,7 @@ class _CalendarPageState extends State<CalendarPage> {
               onPressed: _showAddEventSheet,
               icon: const Icon(Icons.add),
               label: Text(AppLocalizations.translate('add_event')),
-              backgroundColor: const Color(0xFF009688),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
           );
@@ -573,7 +574,7 @@ class _CalendarPageState extends State<CalendarPage> {
   pw.TableRow _reportRow(List<String> cells, {bool header = false}) {
     return pw.TableRow(
       decoration:
-          header ? const pw.BoxDecoration(color: PdfColors.teal100) : null,
+          header ? const pw.BoxDecoration(color: PdfColors.deepPurple100) : null,
       children: cells
           .map(
             (cell) => pw.Padding(
@@ -846,7 +847,7 @@ class _AddEventSheetState extends State<_AddEventSheet> {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
+                    backgroundColor: AppColors.accent,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(50),
                   ),

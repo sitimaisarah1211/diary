@@ -13,6 +13,7 @@ import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import 'app_colors.dart';
 import 'di/service_locator.dart';
 import 'auth_navigation.dart';
 import 'features/auth/auth_cubit.dart';
@@ -63,7 +64,7 @@ class HomePage extends StatelessWidget {
           messenger.showSnackBar(
             SnackBar(
               content: Text(state.message!),
-              backgroundColor: Colors.teal,
+              backgroundColor: AppColors.primary,
             ),
           );
         }
@@ -78,7 +79,7 @@ class HomePage extends StatelessWidget {
               drawer: _buildDrawer(context, isDark),
               appBar: AppBar(
                 title: Text("$displayName's Diary"),
-                backgroundColor: const Color(0xFF009688),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 actions: [
                   IconButton(
@@ -164,7 +165,7 @@ class HomePage extends StatelessWidget {
                               ),
                               if (state is DiaryLoading)
                                 const LinearProgressIndicator(
-                                  color: Color(0xFF009688),
+                                  color: AppColors.primary,
                                 ),
                               Expanded(
                                 child: ListView(
@@ -289,7 +290,7 @@ class HomePage extends StatelessWidget {
               ),
               bottomNavigationBar: BottomNavigationBar(
                 currentIndex: 0,
-                selectedItemColor: const Color(0xFF009688),
+                selectedItemColor: AppColors.primary,
                 items: [
                   BottomNavigationBarItem(
                     icon: const Icon(Icons.home),
@@ -363,11 +364,11 @@ class HomePage extends StatelessWidget {
                 backgroundColor: Colors.white,
                 child: Icon(
                   Icons.person,
-                  color: Color(0xFF009688),
+                  color: AppColors.primary,
                   size: 32,
                 ),
               ),
-              decoration: const BoxDecoration(color: Color(0xFF009688)),
+              decoration: const BoxDecoration(color: AppColors.primary),
             ),
             ListTile(
               leading: const Icon(Icons.home),
@@ -758,7 +759,7 @@ class _DiaryConfettiOverlayState extends State<_DiaryConfettiOverlay> {
             minBlastForce: 6,
             gravity: 0.12,
             colors: const [
-              Color(0xFF009688),
+              AppColors.accent,
               Color(0xFFFFC107),
               Color(0xFF7E57C2),
               Color(0xFF42A5F5),
@@ -1149,7 +1150,7 @@ class _DiaryComposerState extends State<_DiaryComposer> {
                     onPressed: _toggleListening,
                     icon: Icon(
                       listening ? Icons.mic : Icons.mic_none,
-                      color: listening ? Colors.red : const Color(0xFF009688),
+                      color: listening ? Colors.red : AppColors.primary,
                     ),
                   ),
                 ),
@@ -1176,7 +1177,7 @@ class _DiaryComposerState extends State<_DiaryComposer> {
                           weather: weather,
                         ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF009688),
+                  backgroundColor: AppColors.accent,
                   foregroundColor: Colors.white,
                 ),
                 icon: _isSaving
@@ -1360,7 +1361,7 @@ class _WeatherBanner extends StatelessWidget {
           margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF009688).withValues(alpha: 0.1),
+            color: AppColors.primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: content,
@@ -1453,7 +1454,7 @@ Color _moodChartColor(String feeling) {
     case 'Excited':
       return Colors.deepPurple;
     case 'Amazed':
-      return Colors.teal;
+      return AppColors.primary;
     default:
       return Colors.blueGrey;
   }
@@ -1479,7 +1480,7 @@ LinearGradient getMoodGradient(String feeling) {
       );
     case 'Amazed':
       return LinearGradient(
-        colors: [Colors.teal.shade200, Colors.teal.shade500],
+        colors: [AppColors.primaryLight, AppColors.primary],
       );
     default:
       return LinearGradient(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_colors.dart';
 import 'auth_navigation.dart';
 import 'localization.dart';
 import 'theme_notifier.dart';
@@ -29,7 +30,7 @@ class _SettingsPageState extends State<SettingsPage> {
           backgroundColor: isDark ? Colors.black : Colors.white,
           appBar: AppBar(
             title: Text(AppLocalizations.translate('settings')),
-            backgroundColor: const Color(0xFF009688),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
           ),
           body: ListView(

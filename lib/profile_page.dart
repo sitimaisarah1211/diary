@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'app_colors.dart';
 import 'auth_navigation.dart';
 import 'localization.dart';
 import 'theme_notifier.dart';
@@ -66,7 +67,7 @@ class _ProfilePageState extends State<ProfilePage> {
           backgroundColor: isDark ? Colors.black : Colors.white,
           appBar: AppBar(
             title: Text(AppLocalizations.translate('profile')),
-            backgroundColor: const Color(0xFF009688),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             elevation: 0,
           ),
@@ -82,13 +83,13 @@ class _ProfilePageState extends State<ProfilePage> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFF009688),
+                        color: AppColors.primary,
                         width: 3,
                       ),
                     ),
                     child: CircleAvatar(
                       radius: 56,
-                      backgroundColor: const Color(0xFF009688),
+                      backgroundColor: AppColors.primary,
                       child: const Icon(Icons.person, size: 56, color: Colors.white),
                     ),
                   ),
@@ -142,7 +143,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             _buildInfoRow(
                               Icons.settings,
                               AppLocalizations.translate('settings'),
-                              'Diary App v1.0.0',
+                              'Siti Maisarah Diary v1.0.0',
                               isDark,
                             ),
                           ],
@@ -158,7 +159,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         style: const TextStyle(fontSize: 16),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF009688),
+                        backgroundColor: AppColors.accent,
                         minimumSize: const Size(double.infinity, 50),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -231,7 +232,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   child: ElevatedButton(
                                     onPressed: _updateProfile,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF009688),
+                                      backgroundColor: AppColors.accent,
                                       minimumSize: const Size(0, 48),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(10),

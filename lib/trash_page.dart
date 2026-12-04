@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import 'app_colors.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/calendar/calendar_cubit.dart';
 import 'features/calendar/calendar_state.dart';
@@ -30,7 +31,7 @@ class TrashPage extends StatelessWidget {
             backgroundColor: isDark ? Colors.black : Colors.white,
             appBar: AppBar(
               title: Text(AppLocalizations.translate('trash')),
-              backgroundColor: const Color(0xFF009688),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
             body: Center(
@@ -48,7 +49,7 @@ class TrashPage extends StatelessWidget {
             backgroundColor: isDark ? Colors.black : Colors.white,
             appBar: AppBar(
               title: Text(AppLocalizations.translate('trash')),
-              backgroundColor: const Color(0xFF009688),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               actions: [
                 IconButton(

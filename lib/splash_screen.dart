@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_colors.dart';
 import 'login_page.dart';
 import 'localization.dart';
 import 'theme_notifier.dart';
@@ -61,7 +62,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: const Icon(
                     Icons.book,
                     size: 80,
-                    color: Color(0xFF009688),
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 30),
@@ -88,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   width: 30,
                   height: 30,
                   child: CircularProgressIndicator(
-                    color: const Color(0xFF009688),
+                    color: AppColors.primary,
                     strokeWidth: 3,
                   ),
                 ),
