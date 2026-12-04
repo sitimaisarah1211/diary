@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth_navigation.dart';
 import 'localization.dart';
 import 'theme_notifier.dart';
 
@@ -88,6 +89,22 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   );
                 },
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.red),
+                title: Text(
+                  AppLocalizations.translate('logout'),
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () => logoutAndNavigateToLogin(
+                  context,
+                  onToggleTheme: widget.onToggleTheme,
+                  onLanguageChange: widget.onLanguageChange,
+                ),
               ),
             ],
           ),

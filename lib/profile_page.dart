@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'auth_navigation.dart';
 import 'localization.dart';
 import 'theme_notifier.dart';
 
@@ -250,6 +251,26 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ],
                   const SizedBox(height: 30),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => logoutAndNavigateToLogin(
+                        context,
+                        onToggleTheme: widget.onToggleTheme,
+                        onLanguageChange: widget.onLanguageChange,
+                      ),
+                      icon: const Icon(Icons.logout, color: Colors.red),
+                      label: Text(
+                        AppLocalizations.translate('logout'),
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.red),
+                        minimumSize: const Size(double.infinity, 48),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   // Butang kembali
                   TextButton.icon(
                     onPressed: () => Navigator.pop(context),

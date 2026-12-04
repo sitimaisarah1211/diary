@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'data/repositories/auth_repository.dart';
 import 'di/service_locator.dart';
+import 'features/calendar/calendar_cubit.dart';
 import 'features/diary/diary_cubit.dart';
 import 'homepage.dart';
 import 'localization.dart';
@@ -50,12 +51,18 @@ class _RegisterPageState extends State<RegisterPage> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => BlocProvider<DiaryCubit>(
-            create: (_) => getIt<DiaryCubit>()..fetchDiaries(),
+          builder: (context) => MultiBlocProvider(
+            providers: [
+              BlocProvider<DiaryCubit>(
+                create: (_) => getIt<DiaryCubit>()..fetchDiaries(),
+              ),
+              BlocProvider<CalendarCubit>(
+                create: (_) => getIt<CalendarCubit>()..fetchUpcomingEvents(),
+              ),
+            ],
             child: HomePage(
               onToggleTheme: widget.onToggleTheme,
               onLanguageChange: widget.onLanguageChange,
-              customTitle: AppLocalizations.translate('diary'),
             ),
           ),
         ),

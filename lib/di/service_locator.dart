@@ -6,7 +6,9 @@ import 'package:local_auth/local_auth.dart';
 
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/diary_repository.dart';
+import '../data/repositories/event_repository.dart';
 import '../features/auth/auth_cubit.dart';
+import '../features/calendar/calendar_cubit.dart';
 import '../features/diary/diary_cubit.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -35,10 +37,19 @@ Future<void> setupServiceLocator() async {
       firebaseAuth: getIt<FirebaseAuth>(),
     ),
   );
+  getIt.registerLazySingleton<EventRepository>(
+    () => EventRepository(
+      firestore: getIt<FirebaseFirestore>(),
+      firebaseAuth: getIt<FirebaseAuth>(),
+    ),
+  );
   getIt.registerFactory<AuthCubit>(
     () => AuthCubit(authRepository: getIt<AuthRepository>()),
   );
   getIt.registerFactory<DiaryCubit>(
     () => DiaryCubit(diaryRepository: getIt<DiaryRepository>()),
+  );
+  getIt.registerFactory<CalendarCubit>(
+    () => CalendarCubit(eventRepository: getIt<EventRepository>()),
   );
 }

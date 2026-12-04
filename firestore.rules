@@ -22,6 +22,18 @@ service cloud.firestore {
       allow update: if owns(resource.data) && owns(request.resource.data);
     }
 
+    match /events/{eventId} {
+      allow read, delete: if owns(resource.data);
+      allow create: if owns(request.resource.data);
+      allow update: if owns(resource.data) && owns(request.resource.data);
+    }
+
+    match /deleted_events/{eventId} {
+      allow read, delete: if owns(resource.data);
+      allow create: if owns(request.resource.data);
+      allow update: if owns(resource.data) && owns(request.resource.data);
+    }
+
     match /users/{userId} {
       allow read, write: if signedIn() && request.auth.uid == userId;
     }

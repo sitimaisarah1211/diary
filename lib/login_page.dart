@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'di/service_locator.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_state.dart';
+import 'features/calendar/calendar_cubit.dart';
 import 'features/diary/diary_cubit.dart';
 import 'homepage.dart';
 import 'localization.dart';
@@ -38,13 +39,19 @@ class LoginPage extends StatelessWidget {
           }
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
-              builder: (_) => BlocProvider<DiaryCubit>(
-                create: (_) => getIt<DiaryCubit>()..fetchDiaries(),
+              builder: (_) => MultiBlocProvider(
+                providers: [
+                  BlocProvider<DiaryCubit>(
+                    create: (_) => getIt<DiaryCubit>()..fetchDiaries(),
+                  ),
+                  BlocProvider<CalendarCubit>(
+                    create: (_) =>
+                        getIt<CalendarCubit>()..fetchUpcomingEvents(),
+                  ),
+                ],
                 child: HomePage(
                   onToggleTheme: onToggleTheme,
                   onLanguageChange: onLanguageChange,
-                  customTitle:
-                      '${(state.user!.email ?? 'Diary').split('@').first} Diary',
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:confetti/confetti.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,12 +14,14 @@ import 'package:shimmer/shimmer.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import 'di/service_locator.dart';
+import 'auth_navigation.dart';
 import 'features/auth/auth_cubit.dart';
-import 'features/auth/auth_state.dart';
+import 'features/calendar/calendar_cubit.dart';
+import 'features/calendar/calendar_page.dart';
+import 'features/calendar/upcoming_reminders.dart';
 import 'features/diary/diary_cubit.dart';
 import 'features/diary/diary_state.dart';
 import 'localization.dart';
-import 'login_page.dart';
 import 'models/diary_entry.dart';
 import 'profile_page.dart';
 import 'settings_page.dart';
@@ -30,63 +33,41 @@ class HomePage extends StatelessWidget {
     super.key,
     required this.onToggleTheme,
     required this.onLanguageChange,
-    this.customTitle = 'Diary',
   });
 
   final VoidCallback onToggleTheme;
   final VoidCallback onLanguageChange;
-  final String customTitle;
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocListener(
-      listeners: [
-        BlocListener<DiaryCubit, DiaryState>(
-          listener: (context, state) {
-            final messenger = ScaffoldMessenger.of(context);
-            if (state is DiaryError) {
-              if (context.read<AuthCubit>().currentUser == null) return;
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text('Diary error: ${state.message}'),
-                  backgroundColor: Colors.red.shade700,
-                ),
-              );
-            } else if (state is DiaryLoaded &&
-                state.message != null &&
-                state.message != 'Diary entry saved.') {
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(state.message!),
-                  backgroundColor: Colors.teal,
-                ),
-              );
-            }
-          },
-        ),
-        BlocListener<AuthCubit, AuthState>(
-          listener: (context, state) {
-            if (state is AuthSuccess && state.user == null) {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(
-                  builder: (_) => LoginPage(
-                    onToggleTheme: onToggleTheme,
-                    onLanguageChange: onLanguageChange,
-                  ),
-                ),
-                (route) => false,
-              );
-            } else if (state is AuthError) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: Colors.red.shade700,
-                ),
-              );
-            }
-          },
-        ),
-      ],
+    final firebaseDisplayName =
+        FirebaseAuth.instance.currentUser?.displayName?.trim();
+    final displayName =
+        firebaseDisplayName == null || firebaseDisplayName.isEmpty
+            ? 'User'
+            : firebaseDisplayName;
+    return BlocListener<DiaryCubit, DiaryState>(
+      listener: (context, state) {
+        final messenger = ScaffoldMessenger.of(context);
+        if (state is DiaryError) {
+          if (context.read<AuthCubit>().currentUser == null) return;
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('Diary error: ${state.message}'),
+              backgroundColor: Colors.red.shade700,
+            ),
+          );
+        } else if (state is DiaryLoaded &&
+            state.message != null &&
+            state.message != 'Diary entry saved.') {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(state.message!),
+              backgroundColor: Colors.teal,
+            ),
+          );
+        }
+      },
       child: ValueListenableBuilder<bool>(
         valueListenable: darkModeNotifier,
         builder: (context, isDark, _) => Stack(
@@ -94,11 +75,23 @@ class HomePage extends StatelessWidget {
           children: [
             Scaffold(
               backgroundColor: isDark ? Colors.black : Colors.white,
+              drawer: _buildDrawer(context, isDark),
               appBar: AppBar(
-                title: Text(customTitle),
+                title: Text("$displayName's Diary"),
                 backgroundColor: const Color(0xFF009688),
                 foregroundColor: Colors.white,
                 actions: [
+                  IconButton(
+                    tooltip: AppLocalizations.translate('logout'),
+                    icon: const Icon(Icons.logout),
+                    onPressed: () => logoutAndNavigateToLogin(
+                      context,
+                      onToggleTheme: onToggleTheme,
+                      onLanguageChange: onLanguageChange,
+                      beforeLogout: () =>
+                          context.read<DiaryCubit>().stopWatchingEntries(),
+                    ),
+                  ),
                   IconButton(
                     tooltip: AppLocalizations.translate('mood_stats'),
                     icon: const Icon(Icons.bar_chart),
@@ -110,36 +103,6 @@ class HomePage extends StatelessWidget {
                         : AppLocalizations.translate('dark_mode'),
                     icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
                     onPressed: onToggleTheme,
-                  ),
-                  PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'settings') {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => SettingsPage(
-                              onToggleTheme: onToggleTheme,
-                              onLanguageChange: onLanguageChange,
-                            ),
-                          ),
-                        );
-                      } else if (value == 'logout') {
-                        await context
-                            .read<DiaryCubit>()
-                            .stopWatchingEntries();
-                        if (!context.mounted) return;
-                        await context.read<AuthCubit>().logout();
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'settings',
-                        child: Text(AppLocalizations.translate('settings')),
-                      ),
-                      PopupMenuItem(
-                        value: 'logout',
-                        child: Text(AppLocalizations.translate('logout')),
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -208,6 +171,8 @@ class HomePage extends StatelessWidget {
                                   padding:
                                       const EdgeInsets.fromLTRB(16, 8, 16, 16),
                                   children: [
+                                    const UpcomingRemindersSection(),
+                                    const SizedBox(height: 16),
                                     Text(
                                       AppLocalizations.translate(
                                           'create_diary'),
@@ -227,7 +192,8 @@ class HomePage extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 20),
                                     Text(
-                                      AppLocalizations.translate('diary'),
+                                      '${AppLocalizations.translate('diary')} '
+                                      '(${filteredEntries.length})',
                                       style: const TextStyle(
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,
@@ -330,11 +296,11 @@ class HomePage extends StatelessWidget {
                     label: AppLocalizations.translate('diary'),
                   ),
                   BottomNavigationBarItem(
-                    icon: const Icon(Icons.delete_outline),
-                    label: AppLocalizations.translate('trash'),
+                    icon: const Icon(Icons.calendar_month),
+                    label: AppLocalizations.translate('calendar'),
                   ),
                   BottomNavigationBarItem(
-                    icon: const Icon(Icons.person_outline),
+                    icon: const Icon(Icons.person),
                     label: AppLocalizations.translate('profile'),
                   ),
                 ],
@@ -342,9 +308,9 @@ class HomePage extends StatelessWidget {
                   if (index == 1) {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => BlocProvider<DiaryCubit>(
-                          create: (_) => getIt<DiaryCubit>(),
-                          child: TrashPage(
+                        builder: (_) => BlocProvider<CalendarCubit>.value(
+                          value: context.read<CalendarCubit>(),
+                          child: CalendarPage(
                             onToggleTheme: onToggleTheme,
                             onLanguageChange: onLanguageChange,
                           ),
@@ -365,6 +331,145 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const _DiaryConfettiOverlay(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawer(BuildContext context, bool isDark) {
+    final user = FirebaseAuth.instance.currentUser;
+    final accountName = user?.displayName?.trim();
+    return Drawer(
+      backgroundColor: isDark ? Colors.grey.shade900 : Colors.white,
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            UserAccountsDrawerHeader(
+              accountName: Text(
+                accountName == null || accountName.isEmpty
+                    ? 'User'
+                    : accountName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              accountEmail: Text(
+                user?.email ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              currentAccountPicture: const CircleAvatar(
+                backgroundColor: Colors.white,
+                child: Icon(
+                  Icons.person,
+                  color: Color(0xFF009688),
+                  size: 32,
+                ),
+              ),
+              decoration: const BoxDecoration(color: Color(0xFF009688)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.home),
+              title: Text(AppLocalizations.translate('diary')),
+              onTap: () => Navigator.of(context).pop(),
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_month),
+              title: Text(AppLocalizations.translate('calendar')),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider<CalendarCubit>.value(
+                      value: context.read<CalendarCubit>(),
+                      child: CalendarPage(
+                        onToggleTheme: onToggleTheme,
+                        onLanguageChange: onLanguageChange,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: Text(AppLocalizations.translate('trash')),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => MultiBlocProvider(
+                      providers: [
+                        BlocProvider<DiaryCubit>(
+                          create: (_) => getIt<DiaryCubit>(),
+                        ),
+                        BlocProvider<CalendarCubit>.value(
+                          value: context.read<CalendarCubit>(),
+                        ),
+                      ],
+                      child: TrashPage(
+                        onToggleTheme: onToggleTheme,
+                        onLanguageChange: onLanguageChange,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.person),
+              title: Text(AppLocalizations.translate('profile')),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ProfilePage(
+                      onToggleTheme: onToggleTheme,
+                      onLanguageChange: onLanguageChange,
+                    ),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.settings),
+              title: Text(AppLocalizations.translate('settings')),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SettingsPage(
+                      onToggleTheme: onToggleTheme,
+                      onLanguageChange: onLanguageChange,
+                    ),
+                  ),
+                );
+              },
+            ),
+            SwitchListTile(
+              secondary: Icon(
+                isDark ? Icons.dark_mode : Icons.light_mode,
+              ),
+              title: Text(AppLocalizations.translate('dark_mode')),
+              value: isDark,
+              onChanged: (_) => onToggleTheme(),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: Text(
+                AppLocalizations.translate('logout'),
+                style: const TextStyle(color: Colors.red),
+              ),
+              onTap: () => logoutAndNavigateToLogin(
+                context,
+                onToggleTheme: onToggleTheme,
+                onLanguageChange: onLanguageChange,
+                beforeLogout: () =>
+                    context.read<DiaryCubit>().stopWatchingEntries(),
+              ),
+            ),
           ],
         ),
       ),
