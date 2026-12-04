@@ -49,11 +49,20 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> loginWithBiometric() async {
     emit(const AuthLoading());
     try {
-      final authenticated = await _authRepository.authenticateBiometricUnlock();
-      final user = _authRepository.currentUser;
-      if (!authenticated || user == null) {
+      final user = await _authRepository.restoreSession();
+      if (user == null) {
         emit(const AuthError(
-          'Biometric unlock is unavailable. Sign in with your password first.',
+          'No active Firebase session was found. Sign in with email and '
+          'password to restore access.',
+        ));
+        return;
+      }
+
+      final authenticated = await _authRepository.authenticateBiometricUnlock();
+      if (!authenticated) {
+        emit(const AuthError(
+          'Biometric unlock is not enabled or could not be verified. Sign in '
+          'with email and password, then enable biometric unlock on this device.',
         ));
         return;
       }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
 import 'splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -85,11 +86,9 @@ class _MyAppState extends State<MyApp> {
                   backgroundColor: Color(0xFF009688),
                   foregroundColor: Colors.white,
                 ),
-                textTheme: const TextTheme(
-                  bodyLarge: TextStyle(color: Colors.black),
-                  bodyMedium: TextStyle(color: Colors.black),
-                  bodySmall: TextStyle(color: Colors.black87),
-                  titleLarge: TextStyle(color: Colors.black),
+                textTheme: GoogleFonts.poppinsTextTheme().apply(
+                  bodyColor: Colors.black,
+                  displayColor: Colors.black,
                 ),
                 inputDecorationTheme: InputDecorationTheme(
                   labelStyle: const TextStyle(color: Colors.black87),
@@ -113,11 +112,9 @@ class _MyAppState extends State<MyApp> {
                   backgroundColor: Color(0xFF009688),
                   foregroundColor: Colors.white,
                 ),
-                textTheme: const TextTheme(
-                  bodyLarge: TextStyle(color: Colors.white),
-                  bodyMedium: TextStyle(color: Colors.white),
-                  bodySmall: TextStyle(color: Colors.white70),
-                  titleLarge: TextStyle(color: Colors.white),
+                textTheme: GoogleFonts.poppinsTextTheme().apply(
+                  bodyColor: Colors.white,
+                  displayColor: Colors.white,
                 ),
                 inputDecorationTheme: InputDecorationTheme(
                   labelStyle: const TextStyle(color: Colors.white70),

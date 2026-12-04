@@ -16,6 +16,7 @@ void main() {
   });
 
   late MockDiaryRepository repository;
+  bool? addResult;
   const entry = DiaryEntry(
     id: 'entry-1',
     userId: 'user-1',
@@ -25,6 +26,7 @@ void main() {
 
   setUp(() {
     repository = MockDiaryRepository();
+    addResult = null;
   });
 
   blocTest<DiaryCubit, DiaryState>(
@@ -32,11 +34,11 @@ void main() {
     build: () {
       when(() => repository.createEntry(any()))
           .thenAnswer((_) async => 'entry-1');
-      when(() => repository.watchEntries())
-          .thenAnswer((_) => Stream.value(const [entry]));
       return DiaryCubit(diaryRepository: repository);
     },
-    act: (cubit) => cubit.addDiary(entry),
+    act: (cubit) async {
+      addResult = await cubit.addDiary(entry);
+    },
     expect: () => const [
       DiaryLoading(),
       DiaryLoaded(
@@ -45,8 +47,9 @@ void main() {
       ),
     ],
     verify: (_) {
+      expect(addResult, isTrue);
       verify(() => repository.createEntry(entry)).called(1);
-      verify(() => repository.watchEntries()).called(1);
+      verifyNever(() => repository.watchEntries());
     },
   );
 
@@ -57,12 +60,15 @@ void main() {
           .thenThrow(StateError('Firestore write failed'));
       return DiaryCubit(diaryRepository: repository);
     },
-    act: (cubit) => cubit.addDiary(entry),
+    act: (cubit) async {
+      addResult = await cubit.addDiary(entry);
+    },
     expect: () => const [
       DiaryLoading(),
       DiaryError(message: 'Bad state: Firestore write failed'),
     ],
     verify: (_) {
+      expect(addResult, isFalse);
       verify(() => repository.createEntry(entry)).called(1);
       verifyNever(() => repository.watchEntries());
     },

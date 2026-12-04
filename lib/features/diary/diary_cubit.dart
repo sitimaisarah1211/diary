@@ -38,13 +38,30 @@ class DiaryCubit extends Cubit<DiaryState> {
     }
   }
 
-  Future<void> addDiary(DiaryEntry entry) {
-    return _mutate(
-      () async {
-        await _diaryRepository.createEntry(entry);
-      },
-      'Diary entry saved.',
-    );
+  Future<bool> addDiary(DiaryEntry entry) async {
+    _emitLoading();
+    try {
+      final id = await _diaryRepository.createEntry(entry);
+      final savedEntry = DiaryEntry(
+        id: id,
+        userId: entry.userId,
+        feeling: entry.feeling,
+        description: entry.description,
+        createdAt: entry.createdAt,
+        location: entry.location,
+        weather: entry.weather,
+      );
+      _entries = [
+        savedEntry,
+        ..._entries.where((existing) => existing.id != id),
+      ];
+      _hasFetched = true;
+      emit(_loaded(message: 'Diary entry saved.'));
+      return true;
+    } catch (error) {
+      _emitError(error);
+      return false;
+    }
   }
 
   Future<void> deleteDiary(String id) {

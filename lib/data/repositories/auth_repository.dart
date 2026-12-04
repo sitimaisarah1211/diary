@@ -21,6 +21,12 @@ class AuthRepository {
 
   Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
 
+  Future<User?> restoreSession() async {
+    final user = currentUser;
+    if (user != null) return user;
+    return authStateChanges.first;
+  }
+
   Future<UserCredential> signIn({
     required String email,
     required String password,
@@ -78,7 +84,7 @@ class AuthRepository {
   }
 
   Future<bool> authenticateBiometricUnlock() async {
-    if (_firebaseAuth.currentUser == null ||
+    if (await restoreSession() == null ||
         !await isBiometricUnlockEnabled() ||
         !await canUseBiometrics()) {
       return false;

@@ -1,10 +1,15 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:confetti/confetti.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import 'di/service_locator.dart';
@@ -46,7 +51,9 @@ class HomePage extends StatelessWidget {
                   backgroundColor: Colors.red.shade700,
                 ),
               );
-            } else if (state is DiaryLoaded && state.message != null) {
+            } else if (state is DiaryLoaded &&
+                state.message != null &&
+                state.message != 'Diary entry saved.') {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(state.message!),
@@ -81,231 +88,279 @@ class HomePage extends StatelessWidget {
       ],
       child: ValueListenableBuilder<bool>(
         valueListenable: darkModeNotifier,
-        builder: (context, isDark, _) => Scaffold(
-          backgroundColor: isDark ? Colors.black : Colors.white,
-          appBar: AppBar(
-            title: Text(customTitle),
-            backgroundColor: const Color(0xFF009688),
-            foregroundColor: Colors.white,
-            actions: [
-              IconButton(
-                tooltip: AppLocalizations.translate('mood_stats'),
-                icon: const Icon(Icons.bar_chart),
-                onPressed: () => _showMoodStats(context),
+        builder: (context, isDark, _) => Stack(
+          fit: StackFit.expand,
+          children: [
+            Scaffold(
+              backgroundColor: isDark ? Colors.black : Colors.white,
+              appBar: AppBar(
+                title: Text(customTitle),
+                backgroundColor: const Color(0xFF009688),
+                foregroundColor: Colors.white,
+                actions: [
+                  IconButton(
+                    tooltip: AppLocalizations.translate('mood_stats'),
+                    icon: const Icon(Icons.bar_chart),
+                    onPressed: () => _showMoodStats(context),
+                  ),
+                  IconButton(
+                    tooltip: isDark
+                        ? AppLocalizations.translate('light_mode')
+                        : AppLocalizations.translate('dark_mode'),
+                    icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+                    onPressed: onToggleTheme,
+                  ),
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'settings') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => SettingsPage(
+                              onToggleTheme: onToggleTheme,
+                              onLanguageChange: onLanguageChange,
+                            ),
+                          ),
+                        );
+                      } else {
+                        context.read<AuthCubit>().logout();
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'settings',
+                        child: Text(AppLocalizations.translate('settings')),
+                      ),
+                      PopupMenuItem(
+                        value: 'logout',
+                        child: Text(AppLocalizations.translate('logout')),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: isDark
-                    ? AppLocalizations.translate('light_mode')
-                    : AppLocalizations.translate('dark_mode'),
-                icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-                onPressed: onToggleTheme,
+              body: SafeArea(
+                child: Column(
+                  children: [
+                    const _WeatherBanner(),
+                    Expanded(
+                      child: BlocBuilder<DiaryCubit, DiaryState>(
+                        builder: (context, state) {
+                          if (state is DiaryInitial ||
+                              (state is DiaryLoading &&
+                                  state.previousEntries == null)) {
+                            return const _DiarySkeletonList();
+                          }
+
+                          if (state is DiaryError &&
+                              state.previousEntries == null) {
+                            return _LoadError(
+                              message: state.message,
+                              onRetry: context.read<DiaryCubit>().fetchDiaries,
+                            );
+                          }
+
+                          final entries = switch (state) {
+                            DiaryLoaded(:final entries) => entries,
+                            DiaryLoading(:final previousEntries) =>
+                              previousEntries ?? const <DiaryEntry>[],
+                            DiaryError(:final previousEntries) =>
+                              previousEntries ?? const <DiaryEntry>[],
+                            _ => const <DiaryEntry>[],
+                          };
+                          final searchQuery = switch (state) {
+                            DiaryLoaded(:final searchQuery) => searchQuery,
+                            DiaryLoading(:final searchQuery) => searchQuery,
+                            DiaryError(:final searchQuery) => searchQuery,
+                            _ => '',
+                          };
+                          final filteredEntries =
+                              _filterEntries(entries, searchQuery);
+
+                          return Column(
+                            children: [
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                                child: TextField(
+                                  onChanged:
+                                      context.read<DiaryCubit>().searchDiary,
+                                  decoration: InputDecoration(
+                                    hintText: AppLocalizations.translate(
+                                        'search_hint'),
+                                    prefixIcon: const Icon(Icons.search),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (state is DiaryLoading)
+                                const LinearProgressIndicator(
+                                  color: Color(0xFF009688),
+                                ),
+                              Expanded(
+                                child: ListView(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                                  children: [
+                                    Text(
+                                      AppLocalizations.translate(
+                                          'create_diary'),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _DiaryComposer(
+                                      userId: context
+                                              .read<AuthCubit>()
+                                              .currentUser
+                                              ?.uid ??
+                                          '',
+                                      initialFeeling: 'Happy',
+                                    ),
+                                    const SizedBox(height: 20),
+                                    Text(
+                                      AppLocalizations.translate('diary'),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    if (filteredEntries.isEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 32,
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            searchQuery.isEmpty
+                                                ? AppLocalizations.translate(
+                                                    'no_entries',
+                                                  )
+                                                : AppLocalizations.translate(
+                                                    'no_match',
+                                                  ),
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      ...filteredEntries.map(
+                                        (entry) => Slidable(
+                                          key: ValueKey(
+                                            entry.id ?? entry.hashCode,
+                                          ),
+                                          startActionPane: ActionPane(
+                                            motion: const ScrollMotion(),
+                                            extentRatio: 0.25,
+                                            children: [
+                                              SlidableAction(
+                                                onPressed: (_) =>
+                                                    _showEditDialog(
+                                                        context, entry),
+                                                backgroundColor: Colors.blue,
+                                                foregroundColor: Colors.white,
+                                                icon: Icons.edit,
+                                                label:
+                                                    AppLocalizations.translate(
+                                                  'edit',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          endActionPane: ActionPane(
+                                            motion: const ScrollMotion(),
+                                            extentRatio: 0.25,
+                                            children: [
+                                              SlidableAction(
+                                                onPressed: (_) =>
+                                                    _confirmDelete(
+                                                        context, entry),
+                                                backgroundColor: Colors.red,
+                                                foregroundColor: Colors.white,
+                                                icon: Icons.delete,
+                                                label:
+                                                    AppLocalizations.translate(
+                                                  'delete',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          child: _DiaryCard(
+                                            entry: entry,
+                                            onView: () => _showEntryDetails(
+                                              context,
+                                              entry,
+                                            ),
+                                            onEdit: () => _showEditDialog(
+                                              context,
+                                              entry,
+                                            ),
+                                            onDelete: () => _confirmDelete(
+                                              context,
+                                              entry,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              PopupMenuButton<String>(
-                onSelected: (value) {
-                  if (value == 'settings') {
+              bottomNavigationBar: BottomNavigationBar(
+                currentIndex: 0,
+                selectedItemColor: const Color(0xFF009688),
+                items: [
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.home),
+                    label: AppLocalizations.translate('diary'),
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.delete_outline),
+                    label: AppLocalizations.translate('trash'),
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.person_outline),
+                    label: AppLocalizations.translate('profile'),
+                  ),
+                ],
+                onTap: (index) {
+                  if (index == 1) {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => SettingsPage(
+                        builder: (_) => BlocProvider<DiaryCubit>(
+                          create: (_) => getIt<DiaryCubit>(),
+                          child: TrashPage(
+                            onToggleTheme: onToggleTheme,
+                            onLanguageChange: onLanguageChange,
+                          ),
+                        ),
+                      ),
+                    );
+                  } else if (index == 2) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ProfilePage(
                           onToggleTheme: onToggleTheme,
                           onLanguageChange: onLanguageChange,
                         ),
                       ),
                     );
-                  } else {
-                    context.read<AuthCubit>().logout();
                   }
                 },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'settings',
-                    child: Text(AppLocalizations.translate('settings')),
-                  ),
-                  PopupMenuItem(
-                    value: 'logout',
-                    child: Text(AppLocalizations.translate('logout')),
-                  ),
-                ],
               ),
-            ],
-          ),
-          body: SafeArea(
-            child: Column(
-              children: [
-                const _WeatherBanner(),
-                Expanded(
-                  child: BlocBuilder<DiaryCubit, DiaryState>(
-                    builder: (context, state) {
-                      if (state is DiaryInitial ||
-                          (state is DiaryLoading &&
-                              state.previousEntries == null)) {
-                        return const Center(
-                          child: CircularProgressIndicator(
-                            color: Color(0xFF009688),
-                          ),
-                        );
-                      }
-
-                      if (state is DiaryError &&
-                          state.previousEntries == null) {
-                        return _LoadError(
-                          message: state.message,
-                          onRetry: context.read<DiaryCubit>().fetchDiaries,
-                        );
-                      }
-
-                      final entries = switch (state) {
-                        DiaryLoaded(:final entries) => entries,
-                        DiaryLoading(:final previousEntries) =>
-                          previousEntries ?? const <DiaryEntry>[],
-                        DiaryError(:final previousEntries) =>
-                          previousEntries ?? const <DiaryEntry>[],
-                        _ => const <DiaryEntry>[],
-                      };
-                      final searchQuery = switch (state) {
-                        DiaryLoaded(:final searchQuery) => searchQuery,
-                        DiaryLoading(:final searchQuery) => searchQuery,
-                        DiaryError(:final searchQuery) => searchQuery,
-                        _ => '',
-                      };
-                      final filteredEntries =
-                          _filterEntries(entries, searchQuery);
-
-                      return Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                            child: TextField(
-                              onChanged: context.read<DiaryCubit>().searchDiary,
-                              decoration: InputDecoration(
-                                hintText:
-                                    AppLocalizations.translate('search_hint'),
-                                prefixIcon: const Icon(Icons.search),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (state is DiaryLoading)
-                            const LinearProgressIndicator(
-                              color: Color(0xFF009688),
-                            ),
-                          Expanded(
-                            child: ListView(
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                              children: [
-                                Text(
-                                  AppLocalizations.translate('create_diary'),
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                _DiaryComposer(
-                                  userId: context
-                                          .read<AuthCubit>()
-                                          .currentUser
-                                          ?.uid ??
-                                      '',
-                                ),
-                                const SizedBox(height: 20),
-                                Text(
-                                  AppLocalizations.translate('diary'),
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                if (filteredEntries.isEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 32,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        searchQuery.isEmpty
-                                            ? AppLocalizations.translate(
-                                                'no_entries',
-                                              )
-                                            : AppLocalizations.translate(
-                                                'no_match',
-                                              ),
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  ...filteredEntries.map(
-                                    (entry) => _DiaryCard(
-                                      entry: entry,
-                                      onView: () => _showEntryDetails(
-                                        context,
-                                        entry,
-                                      ),
-                                      onEdit: () => _showEditDialog(
-                                        context,
-                                        entry,
-                                      ),
-                                      onDelete: () => _confirmDelete(
-                                        context,
-                                        entry,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
             ),
-          ),
-          bottomNavigationBar: BottomNavigationBar(
-            currentIndex: 0,
-            selectedItemColor: const Color(0xFF009688),
-            items: [
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.home),
-                label: AppLocalizations.translate('diary'),
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.delete_outline),
-                label: AppLocalizations.translate('trash'),
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.person_outline),
-                label: AppLocalizations.translate('profile'),
-              ),
-            ],
-            onTap: (index) {
-              if (index == 1) {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => BlocProvider<DiaryCubit>(
-                      create: (_) => getIt<DiaryCubit>(),
-                      child: TrashPage(
-                        onToggleTheme: onToggleTheme,
-                        onLanguageChange: onLanguageChange,
-                      ),
-                    ),
-                  ),
-                );
-              } else if (index == 2) {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ProfilePage(
-                      onToggleTheme: onToggleTheme,
-                      onLanguageChange: onLanguageChange,
-                    ),
-                  ),
-                );
-              }
-            },
-          ),
+            const _DiaryConfettiOverlay(),
+          ],
         ),
       ),
     );
@@ -348,58 +403,173 @@ class HomePage extends StatelessWidget {
       counts.update(entry.feeling, (count) => count + 1, ifAbsent: () => 1);
     }
 
+    final moods = counts.entries.toList(growable: false);
+    final total = entries.length;
+    final colors = moods.map((entry) => _moodChartColor(entry.key)).toList();
+    var touchedIndex = -1;
+
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.translate('mood_stats')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: counts.entries
-              .map(
-                (entry) => ListTile(
-                  leading: Text(_emojiFor(entry.key)),
-                  title: Text(entry.key),
-                  trailing: Text(entry.value.toString()),
-                ),
-              )
-              .toList(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.translate('ok')),
-          ),
-        ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final sections = List.generate(moods.length, (index) {
+            final mood = moods[index];
+            final percentage = mood.value / total * 100;
+            final isTouched = index == touchedIndex;
+            return PieChartSectionData(
+              value: mood.value.toDouble(),
+              color: colors[index],
+              radius: isTouched ? 108 : 96,
+              title: '${percentage.toStringAsFixed(0)}%',
+              titleStyle: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+              badgeWidget: isTouched
+                  ? Text(_emojiFor(mood.key),
+                      style: const TextStyle(fontSize: 24))
+                  : null,
+              badgePositionPercentageOffset: 1.12,
+            );
+          });
+
+          return AlertDialog(
+            title: Text(AppLocalizations.translate('mood_stats')),
+            content: SizedBox(
+              width: 360,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 250,
+                    child: PieChart(
+                      PieChartData(
+                        sections: sections,
+                        centerSpaceRadius: 28,
+                        sectionsSpace: 3,
+                        pieTouchData: PieTouchData(
+                          touchCallback: (event, response) {
+                            setDialogState(() {
+                              touchedIndex = response
+                                      ?.touchedSection?.touchedSectionIndex ??
+                                  -1;
+                            });
+                          },
+                        ),
+                      ),
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...List.generate(moods.length, (index) {
+                    final mood = moods[index];
+                    final percentage = mood.value / total * 100;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: colors[index],
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text('${_emojiFor(mood.key)} ${mood.key}'),
+                          const Spacer(),
+                          Text(
+                            '${mood.value} (${percentage.toStringAsFixed(1)}%)',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(AppLocalizations.translate('ok')),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
   void _showEntryDetails(BuildContext context, DiaryEntry entry) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${_emojiFor(entry.feeling)} ${entry.feeling}'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(entry.description),
-              const SizedBox(height: 16),
-              if (entry.createdAt != null)
-                Text(DateFormat.yMMMd().add_jm().format(entry.createdAt!)),
-              if (entry.location.isNotEmpty)
-                Text('Location: ${entry.location}'),
-              if (entry.weather.isNotEmpty) Text('Weather: ${entry.weather}'),
-            ],
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _buildEntryDetailPage(entry),
+      ),
+    );
+  }
+
+  Widget _buildEntryDetailPage(DiaryEntry diary) {
+    final textColor = getMoodTextColor(diary.feeling);
+    return Scaffold(
+      appBar: AppBar(title: Text(diary.feeling)),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(gradient: getMoodGradient(diary.feeling)),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Hero(
+                    tag: _diaryHeroTag(diary),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Text(
+                        _emojiFor(diary.feeling),
+                        style: const TextStyle(fontSize: 88),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  diary.description,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 20,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (diary.createdAt != null)
+                  _DetailMetadata(
+                    icon: Icons.schedule,
+                    text: DateFormat.yMMMd().add_jm().format(diary.createdAt!),
+                    color: textColor,
+                  ),
+                if (diary.location.isNotEmpty)
+                  _DetailMetadata(
+                    icon: Icons.location_on_outlined,
+                    text: diary.location,
+                    color: textColor,
+                  ),
+                if (diary.weather.isNotEmpty)
+                  _DetailMetadata(
+                    icon: Icons.wb_cloudy_outlined,
+                    text: diary.weather,
+                    color: textColor,
+                  ),
+              ],
+            ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.translate('ok')),
-          ),
-        ],
       ),
     );
   }
@@ -442,6 +612,141 @@ class HomePage extends StatelessWidget {
   }
 }
 
+class _DiaryConfettiOverlay extends StatefulWidget {
+  const _DiaryConfettiOverlay();
+
+  @override
+  State<_DiaryConfettiOverlay> createState() => _DiaryConfettiOverlayState();
+}
+
+class _DiaryConfettiOverlayState extends State<_DiaryConfettiOverlay> {
+  late final ConfettiController _controller = ConfettiController(
+    duration: const Duration(seconds: 2),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: BlocListener<DiaryCubit, DiaryState>(
+        listenWhen: (_, state) =>
+            state is DiaryLoaded && state.message == 'Diary entry saved.',
+        listener: (_, __) => _controller.play(),
+        child: IgnorePointer(
+          child: ConfettiWidget(
+            confettiController: _controller,
+            blastDirectionality: BlastDirectionality.directional,
+            blastDirection: math.pi / 2,
+            emissionFrequency: 0.06,
+            numberOfParticles: 24,
+            maxBlastForce: 18,
+            minBlastForce: 6,
+            gravity: 0.12,
+            colors: const [
+              Color(0xFF009688),
+              Color(0xFFFFC107),
+              Color(0xFF7E57C2),
+              Color(0xFF42A5F5),
+              Color(0xFFEF5350),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DiarySkeletonList extends StatelessWidget {
+  const _DiarySkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Colors.grey.shade300,
+      highlightColor: Colors.grey.shade100,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: 5,
+        itemBuilder: (context, index) => Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const CircleAvatar(radius: 23, backgroundColor: Colors.white),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 120,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Container(
+                        width: 170,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailMetadata extends StatelessWidget {
+  const _DetailMetadata({
+    required this.icon,
+    required this.text,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: color))),
+        ],
+      ),
+    );
+  }
+}
+
 class _DiaryCard extends StatelessWidget {
   const _DiaryCard({
     required this.entry,
@@ -460,42 +765,71 @@ class _DiaryCard extends StatelessWidget {
     final date = entry.createdAt == null
         ? ''
         : DateFormat.yMMMd().add_jm().format(entry.createdAt!);
+    final textColor = getMoodTextColor(entry.feeling);
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        onTap: onView,
-        leading: Text(
-          _emojiFor(entry.feeling),
-          style: const TextStyle(fontSize: 30),
-        ),
-        title: Text(entry.feeling),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              entry.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+      decoration: BoxDecoration(
+        gradient: getMoodGradient(entry.feeling),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: ListTile(
+          onTap: onView,
+          leading: Hero(
+            tag: _diaryHeroTag(entry),
+            child: Material(
+              color: Colors.transparent,
+              child: Text(
+                _emojiFor(entry.feeling),
+                style: const TextStyle(fontSize: 30),
+              ),
             ),
-            if (date.isNotEmpty) Text(date),
-          ],
-        ),
-        trailing: PopupMenuButton<String>(
-          onSelected: (value) {
-            if (value == 'edit') onEdit();
-            if (value == 'delete') onDelete();
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: 'edit',
-              child: Text(AppLocalizations.translate('edit')),
-            ),
-            PopupMenuItem(
-              value: 'delete',
-              child: Text(AppLocalizations.translate('delete')),
-            ),
-          ],
+          ),
+          title: Text(
+            entry.feeling,
+            style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: textColor),
+              ),
+              if (date.isNotEmpty)
+                Text(date,
+                    style: TextStyle(color: textColor.withValues(alpha: 0.8))),
+            ],
+          ),
+          trailing: PopupMenuButton<String>(
+            iconColor: textColor,
+            onSelected: (value) {
+              if (value == 'edit') onEdit();
+              if (value == 'delete') onDelete();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'edit',
+                child: Text(AppLocalizations.translate('edit')),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(AppLocalizations.translate('delete')),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -503,9 +837,13 @@ class _DiaryCard extends StatelessWidget {
 }
 
 class _DiaryComposer extends StatefulWidget {
-  const _DiaryComposer({required this.userId});
+  const _DiaryComposer({
+    required this.userId,
+    required this.initialFeeling,
+  });
 
   final String userId;
+  final String initialFeeling;
 
   @override
   State<_DiaryComposer> createState() => _DiaryComposerState();
@@ -514,9 +852,17 @@ class _DiaryComposer extends StatefulWidget {
 class _DiaryComposerState extends State<_DiaryComposer> {
   static const _feelings = ['Happy', 'Sad', 'Angry', 'Excited', 'Amazed'];
   final _descriptionController = TextEditingController();
-  final _selectedFeeling = ValueNotifier<String>('Happy');
+  late final ValueNotifier<String> _selectedFeeling;
   final _isListening = ValueNotifier<bool>(false);
   final _speech = stt.SpeechToText();
+  bool _isSaving = false;
+  String? _saveError;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedFeeling = ValueNotifier<String>(widget.initialFeeling);
+  }
 
   @override
   void dispose() {
@@ -568,10 +914,11 @@ class _DiaryComposerState extends State<_DiaryComposer> {
     );
   }
 
-  Future<void> _saveDiary({
+  Future<void> _submitDiaryEntry({
     required String location,
     required String weather,
   }) async {
+    if (_isSaving) return;
     final description = _descriptionController.text.trim();
     if (description.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -588,20 +935,34 @@ class _DiaryComposerState extends State<_DiaryComposer> {
       return;
     }
 
-    final cubit = context.read<DiaryCubit>();
-    await cubit.addDiary(
-      DiaryEntry(
-        userId: widget.userId,
-        feeling: _selectedFeeling.value,
-        description: description,
-        createdAt: DateTime.now(),
-        location: location,
-        weather: weather,
-      ),
-    );
-    if (!mounted || cubit.state is! DiaryLoaded) return;
-    _descriptionController.clear();
-    _selectedFeeling.value = 'Happy';
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    try {
+      final cubit = context.read<DiaryCubit>();
+      final saved = await cubit.addDiary(
+        DiaryEntry(
+          userId: widget.userId,
+          feeling: _selectedFeeling.value,
+          description: description,
+          createdAt: DateTime.now(),
+          location: location,
+          weather: weather,
+        ),
+      );
+      if (!mounted) return;
+      final state = cubit.state;
+      if (saved) {
+        _descriptionController.clear();
+      } else if (state is DiaryError) {
+        setState(() => _saveError = state.message);
+      } else {
+        setState(() => _saveError = 'The diary could not be saved.');
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -630,23 +991,37 @@ class _DiaryComposerState extends State<_DiaryComposer> {
           children: [
             ValueListenableBuilder<String>(
               valueListenable: _selectedFeeling,
-              builder: (context, feeling, _) => DropdownButtonFormField<String>(
-                initialValue: feeling,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: 'How are you feeling?',
-                ),
-                items: _feelings
-                    .map(
-                      (value) => DropdownMenuItem(
-                        value: value,
-                        child: Text('${_emojiFor(value)}  $value'),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) _selectedFeeling.value = value;
-                },
+              builder: (context, feeling, _) => Column(
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Text(
+                      _emojiFor(feeling),
+                      key: ValueKey(feeling),
+                      style: const TextStyle(fontSize: 48),
+                    ),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: feeling,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      labelText: 'How are you feeling?',
+                    ),
+                    items: _feelings
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text('${_emojiFor(value)}  $value'),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) _selectedFeeling.value = value;
+                    },
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -671,19 +1046,44 @@ class _DiaryComposerState extends State<_DiaryComposer> {
               ),
             ),
             const SizedBox(height: 12),
+            if (_saveError != null) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Unable to save diary: $_saveError',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () => _saveDiary(
-                  location: location,
-                  weather: weather,
-                ),
+                onPressed: _isSaving
+                    ? null
+                    : () => _submitDiaryEntry(
+                          location: location,
+                          weather: weather,
+                        ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF009688),
                   foregroundColor: Colors.white,
                 ),
-                icon: const Icon(Icons.save_outlined),
-                label: Text(AppLocalizations.translate('save')),
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                  _isSaving
+                      ? 'Saving...'
+                      : AppLocalizations.translate('create_diary'),
+                ),
               ),
             ),
           ],
@@ -931,6 +1331,64 @@ String _emojiFor(String feeling) =>
       'Amazed': '😲',
     }[feeling] ??
     '😊';
+
+Color _moodChartColor(String feeling) {
+  switch (feeling) {
+    case 'Happy':
+      return Colors.orange;
+    case 'Sad':
+      return Colors.blue;
+    case 'Angry':
+      return Colors.red;
+    case 'Excited':
+      return Colors.deepPurple;
+    case 'Amazed':
+      return Colors.teal;
+    default:
+      return Colors.blueGrey;
+  }
+}
+
+LinearGradient getMoodGradient(String feeling) {
+  switch (feeling) {
+    case 'Happy':
+      return LinearGradient(
+        colors: [Colors.yellow.shade300, Colors.orange.shade300],
+      );
+    case 'Sad':
+      return LinearGradient(
+        colors: [Colors.lightBlue.shade200, Colors.blue.shade400],
+      );
+    case 'Angry':
+      return LinearGradient(
+        colors: [Colors.red.shade700, Colors.deepOrange.shade900],
+      );
+    case 'Excited':
+      return LinearGradient(
+        colors: [Colors.deepPurple.shade500, Colors.purple.shade800],
+      );
+    case 'Amazed':
+      return LinearGradient(
+        colors: [Colors.teal.shade200, Colors.teal.shade500],
+      );
+    default:
+      return LinearGradient(
+        colors: [Colors.grey.shade200, Colors.blueGrey.shade300],
+      );
+  }
+}
+
+Color getMoodTextColor(String feeling) {
+  switch (feeling) {
+    case 'Angry':
+    case 'Excited':
+      return Colors.white;
+    default:
+      return Colors.black87;
+  }
+}
+
+Object _diaryHeroTag(DiaryEntry entry) => entry.id ?? entry;
 
 String _weatherIcon(int code) {
   if (code == 0) return '☀️';
