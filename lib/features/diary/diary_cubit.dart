@@ -38,6 +38,11 @@ class DiaryCubit extends Cubit<DiaryState> {
     }
   }
 
+  Future<void> stopWatchingEntries() async {
+    await _entriesSubscription?.cancel();
+    _entriesSubscription = null;
+  }
+
   Future<bool> addDiary(DiaryEntry entry) async {
     _emitLoading();
     try {

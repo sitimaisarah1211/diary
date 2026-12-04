@@ -13,6 +13,9 @@ class AuthCubit extends Cubit<AuthState> {
 
   User? get currentUser => _authRepository.currentUser;
 
+  Future<bool> isBiometricUnlockEnabled() =>
+      _authRepository.isBiometricUnlockEnabled();
+
   Future<void> loginWithEmail({
     required String email,
     required String password,
@@ -22,7 +25,7 @@ class AuthCubit extends Cubit<AuthState> {
 
     late final UserCredential credential;
     try {
-      credential = await _authRepository.signIn(
+      credential = await _authRepository.signInWithEmail(
         email: email,
         password: password,
       );
@@ -49,23 +52,22 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> loginWithBiometric() async {
     emit(const AuthLoading());
     try {
-      final user = await _authRepository.restoreSession();
-      if (user == null) {
+      if (!await _authRepository.isBiometricUnlockEnabled()) {
         emit(const AuthError(
-          'No active Firebase session was found. Sign in with email and '
-          'password to restore access.',
+          'Please sign in with your password first to set up biometrics.',
         ));
         return;
       }
 
-      final authenticated = await _authRepository.authenticateBiometricUnlock();
-      if (!authenticated) {
+      final credential = await _authRepository.signInWithBiometric();
+      final user = credential.user;
+      if (user == null) {
         emit(const AuthError(
-          'Biometric unlock is not enabled or could not be verified. Sign in '
-          'with email and password, then enable biometric unlock on this device.',
+          'Biometric sign-in did not return a user. Please sign in manually.',
         ));
         return;
       }
+
       emit(AuthSuccess(user: user));
     } catch (error) {
       emit(AuthError(error.toString()));

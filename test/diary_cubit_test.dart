@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:diary_app/data/repositories/diary_repository.dart';
 import 'package:diary_app/features/diary/diary_cubit.dart';
@@ -73,4 +75,23 @@ void main() {
       verifyNever(() => repository.watchEntries());
     },
   );
+
+  test('stops listening to diary snapshots before signing out', () async {
+    final snapshots = StreamController<List<DiaryEntry>>();
+    when(() => repository.watchEntries()).thenAnswer((_) => snapshots.stream);
+    final cubit = DiaryCubit(diaryRepository: repository);
+
+    await cubit.fetchDiaries();
+    snapshots.add(const [entry]);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state, const DiaryLoaded(entries: [entry]));
+
+    await cubit.stopWatchingEntries();
+    snapshots.add(const []);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state, const DiaryLoaded(entries: [entry]));
+
+    await cubit.close();
+    await snapshots.close();
+  });
 }

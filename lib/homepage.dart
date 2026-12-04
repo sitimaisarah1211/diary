@@ -45,6 +45,7 @@ class HomePage extends StatelessWidget {
           listener: (context, state) {
             final messenger = ScaffoldMessenger.of(context);
             if (state is DiaryError) {
+              if (context.read<AuthCubit>().currentUser == null) return;
               messenger.showSnackBar(
                 SnackBar(
                   content: Text('Diary error: ${state.message}'),
@@ -111,7 +112,7 @@ class HomePage extends StatelessWidget {
                     onPressed: onToggleTheme,
                   ),
                   PopupMenuButton<String>(
-                    onSelected: (value) {
+                    onSelected: (value) async {
                       if (value == 'settings') {
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -121,8 +122,12 @@ class HomePage extends StatelessWidget {
                             ),
                           ),
                         );
-                      } else {
-                        context.read<AuthCubit>().logout();
+                      } else if (value == 'logout') {
+                        await context
+                            .read<DiaryCubit>()
+                            .stopWatchingEntries();
+                        if (!context.mounted) return;
+                        await context.read<AuthCubit>().logout();
                       }
                     },
                     itemBuilder: (context) => [

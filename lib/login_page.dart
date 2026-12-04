@@ -170,6 +170,34 @@ class _LoginFormState extends State<_LoginForm> {
   final _passwordController = TextEditingController();
   final _obscurePassword = ValueNotifier<bool>(true);
   final _enableBiometricUnlock = ValueNotifier<bool>(false);
+  bool _isLoadingBiometricPreference = true;
+  String? _biometricPreferenceError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometricPreference();
+  }
+
+  Future<void> _loadBiometricPreference() async {
+    bool? enabled;
+    String? error;
+    try {
+      enabled = await context.read<AuthCubit>().isBiometricUnlockEnabled();
+    } catch (caught) {
+      error = 'Could not load biometric setting: $caught';
+    }
+    if (!mounted) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (enabled != null) _enableBiometricUnlock.value = enabled;
+      setState(() {
+        _biometricPreferenceError = error;
+        _isLoadingBiometricPreference = false;
+      });
+    });
+  }
 
   @override
   void dispose() {
@@ -191,13 +219,14 @@ class _LoginFormState extends State<_LoginForm> {
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = widget.isLoading || _isLoadingBiometricPreference;
     return Form(
       key: _formKey,
       child: Column(
         children: [
           TextFormField(
             controller: _emailController,
-            enabled: !widget.isLoading,
+            enabled: !isLoading,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             decoration: InputDecoration(
@@ -214,7 +243,7 @@ class _LoginFormState extends State<_LoginForm> {
             valueListenable: _obscurePassword,
             builder: (context, obscure, _) => TextFormField(
               controller: _passwordController,
-              enabled: !widget.isLoading,
+              enabled: !isLoading,
               obscureText: obscure,
               autofillHints: const [AutofillHints.password],
               decoration: InputDecoration(
@@ -242,22 +271,30 @@ class _LoginFormState extends State<_LoginForm> {
               value: enabled,
               activeColor: const Color(0xFF009688),
               title: const Text('Enable biometric unlock on this device'),
-              onChanged: widget.isLoading
+              onChanged: isLoading
                   ? null
                   : (value) => _enableBiometricUnlock.value = value ?? false,
             ),
           ),
+          if (_biometricPreferenceError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                _biometricPreferenceError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             height: 48,
             child: ElevatedButton(
-              onPressed: widget.isLoading ? null : () => _submit(context),
+              onPressed: isLoading ? null : () => _submit(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF009688),
                 foregroundColor: Colors.white,
               ),
-              child: widget.isLoading
+              child: isLoading
                   ? const SizedBox.square(
                       dimension: 22,
                       child: CircularProgressIndicator(

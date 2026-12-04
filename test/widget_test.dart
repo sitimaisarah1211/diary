@@ -10,10 +10,14 @@ class MockAuthRepository extends Mock implements AuthRepository {}
 
 void main() {
   testWidgets('login page renders with an AuthCubit', (tester) async {
+    final authRepository = MockAuthRepository();
+    when(() => authRepository.isBiometricUnlockEnabled())
+        .thenAnswer((_) async => false);
+
     await tester.pumpWidget(
       MaterialApp(
         home: BlocProvider<AuthCubit>(
-          create: (_) => AuthCubit(authRepository: MockAuthRepository()),
+          create: (_) => AuthCubit(authRepository: authRepository),
           child: LoginPage(
             onToggleTheme: () {},
             onLanguageChange: () {},

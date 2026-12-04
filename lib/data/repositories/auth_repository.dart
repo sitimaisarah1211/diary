@@ -12,6 +12,8 @@ class AuthRepository {
         _localAuthentication = localAuthentication;
 
   static const _biometricUnlockKey = 'biometric_unlock_enabled';
+  static const _biometricEmailKey = 'bio_email';
+  static const _biometricPasswordKey = 'bio_password';
 
   final FirebaseAuth _firebaseAuth;
   final FlutterSecureStorage _secureStorage;
@@ -27,13 +29,53 @@ class AuthRepository {
     return authStateChanges.first;
   }
 
+  Future<UserCredential> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final credential = await _firebaseAuth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    await _secureStorage.write(key: _biometricEmailKey, value: email.trim());
+    await _secureStorage.write(
+      key: _biometricPasswordKey,
+      value: password,
+    );
+    return credential;
+  }
+
   Future<UserCredential> signIn({
     required String email,
     required String password,
   }) {
+    return signInWithEmail(email: email, password: password);
+  }
+
+  Future<UserCredential> signInWithBiometric() async {
+    final authenticated = await _localAuthentication.authenticate(
+      localizedReason: 'Verify your identity to sign in.',
+      options: const AuthenticationOptions(
+        biometricOnly: true,
+        stickyAuth: true,
+      ),
+    );
+    if (!authenticated) {
+      throw StateError('Biometric verification was not completed.');
+    }
+
+    final savedEmail = await _secureStorage.read(key: _biometricEmailKey);
+    final savedPass = await _secureStorage.read(key: _biometricPasswordKey);
+    if (savedEmail == null ||
+        savedEmail.isEmpty ||
+        savedPass == null ||
+        savedPass.isEmpty) {
+      throw const BiometricCredentialsMissingException();
+    }
+
     return _firebaseAuth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
+      email: savedEmail,
+      password: savedPass,
     );
   }
 
@@ -48,7 +90,6 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
-    await disableBiometricUnlock();
     await _firebaseAuth.signOut();
   }
 
@@ -83,23 +124,20 @@ class AuthRepository {
     return true;
   }
 
-  Future<bool> authenticateBiometricUnlock() async {
-    if (await restoreSession() == null ||
-        !await isBiometricUnlockEnabled() ||
-        !await canUseBiometrics()) {
-      return false;
-    }
-
-    return _localAuthentication.authenticate(
-      localizedReason: 'Verify your identity to unlock your diary.',
-      options: const AuthenticationOptions(
-        biometricOnly: true,
-        stickyAuth: true,
-      ),
-    );
+  Future<void> disableBiometricUnlock() async {
+    await Future.wait([
+      _secureStorage.delete(key: _biometricUnlockKey),
+      _secureStorage.delete(key: _biometricEmailKey),
+      _secureStorage.delete(key: _biometricPasswordKey),
+    ]);
   }
+}
 
-  Future<void> disableBiometricUnlock() {
-    return _secureStorage.delete(key: _biometricUnlockKey);
-  }
+class BiometricCredentialsMissingException implements Exception {
+  const BiometricCredentialsMissingException();
+
+  @override
+  String toString() =>
+      'Please sign in with your email and password first to enable '
+      'fingerprint login.';
 }
