@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:diary_app/data/repositories/diary_repository.dart';
@@ -34,8 +35,7 @@ void main() {
   blocTest<DiaryCubit, DiaryState>(
     'emits loaded state when adding a diary succeeds',
     build: () {
-      when(() => repository.createEntry(any()))
-          .thenAnswer((_) async => 'entry-1');
+      when(() => repository.createEntry(any())).thenAnswer((_) async => entry);
       return DiaryCubit(diaryRepository: repository);
     },
     act: (cubit) async {
@@ -73,6 +73,45 @@ void main() {
       expect(addResult, isFalse);
       verify(() => repository.createEntry(entry)).called(1);
       verifyNever(() => repository.watchEntries());
+    },
+  );
+
+  blocTest<DiaryCubit, DiaryState>(
+    'saves compressed photo data with the diary entry',
+    build: () {
+      when(
+        () => repository.createEntry(
+          any(),
+          imageBytes: any(named: 'imageBytes'),
+        ),
+      ).thenAnswer(
+        (_) async => entry.copyWith(photoData: 'compressed-photo-data'),
+      );
+      return DiaryCubit(diaryRepository: repository);
+    },
+    act: (cubit) async {
+      addResult = await cubit.addDiary(
+        entry,
+        imageBytes: Uint8List.fromList([1, 2, 3]),
+      );
+    },
+    expect: () => [
+      const DiaryLoading(),
+      DiaryLoaded(
+        entries: [
+          entry.copyWith(photoData: 'compressed-photo-data'),
+        ],
+        message: 'Diary entry saved.',
+      ),
+    ],
+    verify: (_) {
+      expect(addResult, isTrue);
+      verify(
+        () => repository.createEntry(
+          entry,
+          imageBytes: any(named: 'imageBytes'),
+        ),
+      ).called(1);
     },
   );
 

@@ -1,5 +1,10 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image/image.dart' as img;
 
 import '../../models/diary_entry.dart';
 
@@ -12,6 +17,8 @@ class DiaryRepository {
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _firebaseAuth;
+  static const _maxInputPhotoSize = 10 * 1024 * 1024;
+  static const _maxStoredPhotoSize = 700 * 1024;
 
   CollectionReference<Map<String, dynamic>> get _diaries =>
       _firestore.collection('diaries');
@@ -47,14 +54,62 @@ class DiaryRepository {
             .toList(growable: false));
   }
 
-  Future<String> createEntry(DiaryEntry entry) async {
+  Future<DiaryEntry> createEntry(
+    DiaryEntry entry, {
+    Uint8List? imageBytes,
+  }) async {
     final userId = _requireUserId();
     _ensureOwner(entry, userId);
 
-    final data = _toFirestore(entry);
+    final document = _diaries.doc();
+    var savedEntry = entry.copyWith(id: document.id);
+    if (imageBytes != null) {
+      savedEntry = savedEntry.copyWith(photoData: _compressPhoto(imageBytes));
+    }
+
+    final data = _toFirestore(savedEntry);
     data['createdAt'] = FieldValue.serverTimestamp();
-    final document = await _diaries.add(data);
-    return document.id;
+    await document.set(data);
+    return savedEntry;
+  }
+
+  String _compressPhoto(Uint8List bytes) {
+    if (bytes.isEmpty || bytes.length > _maxInputPhotoSize) {
+      throw ArgumentError.value(
+        bytes.length,
+        'imageBytes.length',
+        'A photo must be between 1 byte and 10 MB.',
+      );
+    }
+
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) {
+      throw ArgumentError('The selected photo format is not supported.');
+    }
+
+    final longestSide = math.max(decoded.width, decoded.height);
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final targetSide = 1024 - attempt * 192;
+      final scale = math.min(1.0, targetSide / longestSide);
+      final width = math.max(1, (decoded.width * scale).round()).toInt();
+      final height = math.max(1, (decoded.height * scale).round()).toInt();
+      final resized = scale < 1
+          ? img.copyResize(
+              decoded,
+              width: width,
+              height: height,
+              interpolation: img.Interpolation.average,
+            )
+          : decoded;
+      final compressed = img.encodeJpg(resized, quality: 75 - attempt * 10);
+      if (compressed.length <= _maxStoredPhotoSize) {
+        return base64Encode(compressed);
+      }
+    }
+
+    throw ArgumentError(
+      'This photo is too large to save in Firestore. Choose a smaller image.',
+    );
   }
 
   Future<void> updateEntry(DiaryEntry entry) async {

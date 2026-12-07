@@ -10,6 +10,8 @@ class DiaryEntry extends Equatable {
     this.createdAt,
     this.location = '',
     this.weather = '',
+    this.imagePath,
+    this.photoData,
     this.deletedAt,
   });
 
@@ -20,6 +22,8 @@ class DiaryEntry extends Equatable {
   final DateTime? createdAt;
   final String location;
   final String weather;
+  final String? imagePath;
+  final String? photoData;
   final DateTime? deletedAt;
 
   factory DiaryEntry.fromJson(Map<String, dynamic> json) {
@@ -31,6 +35,8 @@ class DiaryEntry extends Equatable {
       createdAt: _dateTimeFromJson(json['createdAt'], 'createdAt'),
       location: json['location']?.toString() ?? '',
       weather: json['weather']?.toString() ?? '',
+      imagePath: json['imagePath']?.toString(),
+      photoData: json['photoData']?.toString(),
       deletedAt: _dateTimeFromJson(json['deletedAt'], 'deletedAt'),
     );
   }
@@ -43,21 +49,28 @@ class DiaryEntry extends Equatable {
         if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
         'location': location,
         'weather': weather,
+        if (imagePath != null) 'imagePath': imagePath,
+        if (photoData != null) 'photoData': photoData,
         if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
       };
 
   DiaryEntry copyWith({
+    String? id,
     String? feeling,
     String? description,
+    String? imagePath,
+    String? photoData,
   }) {
     return DiaryEntry(
-      id: id,
+      id: id ?? this.id,
       userId: userId,
       feeling: feeling ?? this.feeling,
       description: description ?? this.description,
       createdAt: createdAt,
       location: location,
       weather: weather,
+      imagePath: imagePath ?? this.imagePath,
+      photoData: photoData ?? this.photoData,
       deletedAt: deletedAt,
     );
   }
@@ -88,6 +101,8 @@ class DiaryEntry extends Equatable {
         createdAt,
         location,
         weather,
+        imagePath,
+        photoData,
         deletedAt,
       ];
 }

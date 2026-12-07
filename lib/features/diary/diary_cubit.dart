@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -43,22 +44,21 @@ class DiaryCubit extends Cubit<DiaryState> {
     _entriesSubscription = null;
   }
 
-  Future<bool> addDiary(DiaryEntry entry) async {
+  Future<bool> addDiary(
+    DiaryEntry entry, {
+    Uint8List? imageBytes,
+  }) async {
     _emitLoading();
     try {
-      final id = await _diaryRepository.createEntry(entry);
-      final savedEntry = DiaryEntry(
-        id: id,
-        userId: entry.userId,
-        feeling: entry.feeling,
-        description: entry.description,
-        createdAt: entry.createdAt,
-        location: entry.location,
-        weather: entry.weather,
-      );
+      final savedEntry = imageBytes == null
+          ? await _diaryRepository.createEntry(entry)
+          : await _diaryRepository.createEntry(
+              entry,
+              imageBytes: imageBytes,
+            );
       _entries = [
         savedEntry,
-        ..._entries.where((existing) => existing.id != id),
+        ..._entries.where((existing) => existing.id != savedEntry.id),
       ];
       _hasFetched = true;
       emit(_loaded(message: 'Diary entry saved.'));

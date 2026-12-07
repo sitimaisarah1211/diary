@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:confetti/confetti.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -650,6 +652,17 @@ class HomePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 28),
+                if (diary.photoData != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: _DiaryPhoto(
+                      photoData: diary.photoData!,
+                      height: 280,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
                 Text(
                   diary.description,
                   style: TextStyle(
@@ -896,6 +909,7 @@ class _DiaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: ListTile(
           onTap: onView,
+          isThreeLine: entry.photoData != null,
           leading: Hero(
             tag: _diaryHeroTag(entry),
             child: Material(
@@ -919,6 +933,16 @@ class _DiaryCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: textColor),
               ),
+              if (entry.photoData != null) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: _DiaryPhoto(
+                    photoData: entry.photoData!,
+                    height: 120,
+                  ),
+                ),
+              ],
               if (date.isNotEmpty)
                 Text(date,
                     style: TextStyle(color: textColor.withValues(alpha: 0.8))),
@@ -963,9 +987,11 @@ class _DiaryComposer extends StatefulWidget {
 class _DiaryComposerState extends State<_DiaryComposer> {
   static const _feelings = ['Happy', 'Sad', 'Angry', 'Excited', 'Amazed'];
   final _descriptionController = TextEditingController();
+  final _imagePicker = ImagePicker();
   late final ValueNotifier<String> _selectedFeeling;
   final _isListening = ValueNotifier<bool>(false);
   final _speech = stt.SpeechToText();
+  Uint8List? _selectedPhotoBytes;
   bool _isSaving = false;
   String? _saveError;
 
@@ -1025,6 +1051,33 @@ class _DiaryComposerState extends State<_DiaryComposer> {
     );
   }
 
+  Future<void> _pickPhoto() async {
+    try {
+      final photo = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (photo == null) return;
+
+      final bytes = await photo.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _selectedPhotoBytes = bytes;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${AppLocalizations.translate('photo_pick_failed')}: $error',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _submitDiaryEntry({
     required String location,
     required String weather,
@@ -1061,11 +1114,15 @@ class _DiaryComposerState extends State<_DiaryComposer> {
           location: location,
           weather: weather,
         ),
+        imageBytes: _selectedPhotoBytes,
       );
       if (!mounted) return;
       final state = cubit.state;
       if (saved) {
         _descriptionController.clear();
+        setState(() {
+          _selectedPhotoBytes = null;
+        });
       } else if (state is DiaryError) {
         setState(() => _saveError = state.message);
       } else {
@@ -1156,6 +1213,43 @@ class _DiaryComposerState extends State<_DiaryComposer> {
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _isSaving ? null : _pickPhoto,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(
+                  AppLocalizations.translate(
+                    _selectedPhotoBytes == null ? 'add_photo' : 'change_photo',
+                  ),
+                ),
+              ),
+            ),
+            if (_selectedPhotoBytes != null) ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(
+                  _selectedPhotoBytes!,
+                  width: double.infinity,
+                  height: 160,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _isSaving
+                      ? null
+                      : () => setState(() {
+                            _selectedPhotoBytes = null;
+                          }),
+                  icon: const Icon(Icons.close),
+                  label: Text(AppLocalizations.translate('remove_photo')),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             if (_saveError != null) ...[
               Align(
@@ -1199,6 +1293,54 @@ class _DiaryComposerState extends State<_DiaryComposer> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DiaryPhoto extends StatelessWidget {
+  const _DiaryPhoto({
+    required this.photoData,
+    required this.height,
+    this.fit = BoxFit.cover,
+  });
+
+  final String photoData;
+  final double height;
+  final BoxFit fit;
+
+  Widget _errorWidget(BuildContext context, Object error) {
+    return Container(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(12),
+      child: Text(
+        '${AppLocalizations.translate('photo_load_failed')}: $error',
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    late final Uint8List bytes;
+    try {
+      bytes = base64Decode(photoData);
+    } on FormatException catch (error) {
+      return _errorWidget(context, error);
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: Image.memory(
+        bytes,
+        width: double.infinity,
+        height: height,
+        fit: fit,
+        errorBuilder: (context, error, _) => _errorWidget(context, error),
       ),
     );
   }

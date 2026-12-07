@@ -6,7 +6,7 @@
 
 Good day. My name is **Siti Maisarah**, and this is my CSC661 project: **Lunari**, a personal journaling app built with Flutter and Firebase.
 
-The app helps users record and organize private diary entries. Two advanced features I will demonstrate are **voice-to-text diary entry**, which lets a user dictate instead of typing, and **biometric unlock**, which adds a local identity check without storing the user's Firebase password on the device. The app also includes mood tracking, search, location and weather information, and a trash area for deleted entries.
+The app helps users record and organize private diary entries. Two advanced features I will demonstrate are **voice-to-text diary entry**, which lets a user dictate instead of typing, and **biometric unlock**, which adds a local identity check without storing the user's Firebase password on the device. The app also includes mood tracking, photo memories, search, location and weather information, and a trash area for deleted entries.
 
 ## 0:45–3:00 — App Demonstration
 
@@ -16,11 +16,11 @@ I’ll begin by signing in with an email and password. A user can optionally ena
 
 [Sign in, then open the diary screen.]
 
-The diary screen shows the current weather and approximate coordinates when location access is available. To create an entry, I select a mood and tap the microphone. I can dictate a short note, review the recognized text, and save it. Each entry records its mood, description, date, and available location and weather details.
+The diary screen shows the current weather and approximate coordinates when location access is available. To create an entry, I select a mood, optionally attach a photo from the gallery, and tap the microphone. I can dictate a short note, review the recognized text, and save it. Each entry records its mood, description, date, optional photo, and available location and weather details.
 
 [Create an entry using voice input.]
 
-Entries appear in the list. I can search by mood or description, open an entry to review it, edit it, or move it to the trash. Mood statistics summarize the entries by feeling. The bottom navigation also opens the profile and trash screens. These workflows make the app useful for both quick journaling and reviewing patterns over time.
+Entries and their photos appear in the list. I can search by mood or description, open an entry to review its photo memory, edit it, or move it to the trash. Mood statistics summarize the entries by feeling. The bottom navigation also opens the profile and trash screens. These workflows make the app useful for both quick journaling and reviewing patterns over time.
 
 [Search, edit, and move an entry to trash. Show the trash screen if time allows.]
 
