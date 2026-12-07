@@ -1,11 +1,11 @@
 {
-    "name": "Siti Maisarah Diary",
-    "short_name": "Maisarah Diary",
+    "name": "Lunari",
+    "short_name": "Lunari",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#B84CCB",
-    "description": "Siti Maisarah Diary - your personal diary and life organizer.",
+    "theme_color": "#9B6AD5",
+    "description": "Lunari - a little space for your days, moods, and story.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

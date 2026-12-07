@@ -1,5 +1,5 @@
 name: diary_app
-description: A diary app with Firebase, Firestore, speech-to-text, and mood GIFs.
+description: A personal journaling app with Firebase, speech-to-text, and mood tracking.
 
 publish_to: 'none'
 version: 1.0.0+1
@@ -54,13 +54,13 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/images/app_icon.png"
-  adaptive_icon_background: "#8B5CF6"
+  adaptive_icon_background: "#9B6AD5"
   adaptive_icon_foreground: "assets/images/app_icon.png"
   web:
     generate: true
     image_path: "assets/images/app_icon.png"
     background_color: "#FFFFFF"
-    theme_color: "#B84CCB"
+    theme_color: "#9B6AD5"
   windows:
     generate: true
     image_path: "assets/images/app_icon.png"

@@ -143,7 +143,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             _buildInfoRow(
                               Icons.settings,
                               AppLocalizations.translate('settings'),
-                              'Siti Maisarah Diary v1.0.0',
+                              AppLocalizations.translate('version'),
                               isDark,
                             ),
                           ],

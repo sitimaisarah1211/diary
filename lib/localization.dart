@@ -27,7 +27,7 @@ class AppLocalizations {
   static String translate(String key) {
     final translations = {
       'en': {
-        'app_title': 'Siti Maisarah Diary',
+        'app_title': 'Lunari',
         'welcome_back': 'Welcome Back!',
         'sign_in': 'Sign in to continue to your diary',
         'email': 'Email',
@@ -57,7 +57,7 @@ class AppLocalizations {
         'back': 'Back',
         'language': 'Language',
         'about': 'About',
-        'version': 'Siti Maisarah Diary v1.0.0',
+        'version': 'Lunari v1.0.0',
         'ok': 'OK',
         'enter_password': 'Enter Password',
         'password_biometric_login': 'Password for biometric login',
@@ -150,7 +150,7 @@ class AppLocalizations {
         'login_again': 'Please login again',
       },
       'ms': {
-        'app_title': 'Siti Maisarah Diary',
+        'app_title': 'Lunari',
         'welcome_back': 'Selamat Kembali!',
         'sign_in': 'Log masuk untuk terus ke diari anda',
         'email': 'Emel',
@@ -180,7 +180,7 @@ class AppLocalizations {
         'back': 'Kembali',
         'language': 'Bahasa',
         'about': 'Perihal',
-        'version': 'Siti Maisarah Diary v1.0.0',
+        'version': 'Lunari v1.0.0',
         'ok': 'OK',
         'enter_password': 'Masukkan Kata Laluan',
         'password_biometric_login': 'Kata Laluan untuk log masuk biometrik',

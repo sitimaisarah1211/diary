@@ -1,10 +1,10 @@
-# CSC661 Diary App — 10-Minute Presentation Script
+# CSC661 Lunari — 10-Minute Presentation Script
 
 ## 0:00–0:45 — Introduction
 
 [Show the title screen.]
 
-Good day. My name is **Siti Maisarah**, and this is my CSC661 project: a personal diary application built with Flutter and Firebase.
+Good day. My name is **Siti Maisarah**, and this is my CSC661 project: **Lunari**, a personal journaling app built with Flutter and Firebase.
 
 The app helps users record and organize private diary entries. Two advanced features I will demonstrate are **voice-to-text diary entry**, which lets a user dictate instead of typing, and **biometric unlock**, which adds a local identity check without storing the user's Firebase password on the device. The app also includes mood tracking, search, location and weather information, and a trash area for deleted entries.
 
