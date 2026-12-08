@@ -13,6 +13,7 @@ import '../../models/event_model.dart';
 import '../../theme_notifier.dart';
 import 'calendar_cubit.dart';
 import 'calendar_state.dart';
+import '../../widgets/shake_detector.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({
@@ -87,7 +88,9 @@ class _CalendarPageState extends State<CalendarPage> {
                 ),
               ],
             ),
-            body: SafeArea(
+            body: ShakeDetector(
+              onShake: () => _showAddEventSheet(),
+              child: SafeArea(
               child: BlocBuilder<CalendarCubit, CalendarState>(
                 builder: (context, state) {
                   final events = _eventsFromState(state);
@@ -220,7 +223,9 @@ class _CalendarPageState extends State<CalendarPage> {
                 },
               ),
             ),
+            ),
             floatingActionButton: FloatingActionButton.extended(
+              tooltip: AppLocalizations.translate('shake_to_add_event'),
               onPressed: _showAddEventSheet,
               icon: const Icon(Icons.add),
               label: Text(AppLocalizations.translate('add_event')),

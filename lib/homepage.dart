@@ -30,6 +30,7 @@ import 'profile_page.dart';
 import 'settings_page.dart';
 import 'theme_notifier.dart';
 import 'trash_page.dart';
+import 'widgets/shake_detector.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({
@@ -109,7 +110,9 @@ class HomePage extends StatelessWidget {
                   ),
                 ],
               ),
-              body: SafeArea(
+              body: ShakeDetector(
+                onShake: () => _showAddDiarySheet(context),
+                child: SafeArea(
                 child: Column(
                   children: [
                     const _WeatherBanner(),
@@ -182,6 +185,18 @@ class HomePage extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        AppLocalizations.translate(
+                                          'shake_to_add_diary',
+                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
                                       ),
                                     ),
                                     const SizedBox(height: 12),
@@ -290,6 +305,7 @@ class HomePage extends StatelessWidget {
                   ],
                 ),
               ),
+              ),
               bottomNavigationBar: BottomNavigationBar(
                 currentIndex: 0,
                 selectedItemColor: AppColors.primary,
@@ -335,6 +351,49 @@ class HomePage extends StatelessWidget {
             ),
             const _DiaryConfettiOverlay(),
           ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAddDiarySheet(BuildContext context) async {
+    final userId = context.read<AuthCubit>().currentUser?.uid;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.translate('login_again'))),
+      );
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => BlocProvider.value(
+        value: context.read<DiaryCubit>(),
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppLocalizations.translate('create_diary'),
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                _DiaryComposer(
+                  userId: userId,
+                  initialFeeling: 'Happy',
+                  closeOnSave: true,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -975,10 +1034,12 @@ class _DiaryComposer extends StatefulWidget {
   const _DiaryComposer({
     required this.userId,
     required this.initialFeeling,
+    this.closeOnSave = false,
   });
 
   final String userId;
   final String initialFeeling;
+  final bool closeOnSave;
 
   @override
   State<_DiaryComposer> createState() => _DiaryComposerState();
@@ -1123,6 +1184,7 @@ class _DiaryComposerState extends State<_DiaryComposer> {
         setState(() {
           _selectedPhotoBytes = null;
         });
+        if (widget.closeOnSave) Navigator.of(context).pop();
       } else if (state is DiaryError) {
         setState(() => _saveError = state.message);
       } else {
